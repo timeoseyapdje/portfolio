@@ -101,7 +101,7 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
     taille(l, h, dpr) { L = l; H = h; rendu.setPixelRatio(Math.min(dpr, 2)); rendu.setSize(l, h, false); cam.aspect = l / h; cam.updateProjectionMatrix(); },
     aller(v, a) { vue = v; arret = a; prog = 0; drag -= TAU * Math.round(drag / TAU); drag = 0; survol = -1; },
     avancer(p) { prog = p; },
-    placer() { reglages(); Object.assign(vu, vise); thPerso = vise.th + vise.ecart - (calme ? 0 : 0.2); timeo.rotation.y = Math.atan2(-Math.cos(thPerso), -Math.sin(thPerso)); },
+    placer() { reglages(); if (vue === 'apropos' || vue === 'perdu') objets[0].userData.taille = 0.001; Object.assign(vu, vise); thPerso = vise.th + vise.ecart - (calme ? 0 : 0.2); timeo.rotation.y = Math.atan2(-Math.cos(thPerso), -Math.sin(thPerso)); },
     agir(i) { const q = objets[i]?.userData; if (q && q.a === 0) { q.a = 1; return true; } return false; },
     survoler(i) { survol = i; },
   };
