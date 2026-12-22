@@ -1,0 +1,75 @@
+{
+  "utilisateur": "timeoseyapdje",
+  "nom": "Timéo Dave Seyapdje",
+  "metier": "Développeur full-stack",
+  "ville": "Douala, Cameroun",
+  "email": "seyapdjetimeo@gmail.com",
+  "siteUrl": "https://portfolio-virid-iota-gz0k4pwsm2.vercel.app",
+  "accroche": "Je construis des applications web complètes, de la base de données à l'écran : un logiciel de gestion pour les PME camerounaises, une marketplace, la billetterie d'un cinéma.",
+  "disponibilite": "Disponible en freelance",
+  "apropos": [
+    "Mes projets partent d'un usage précis. Nkap Control calcule la TVA camerounaise à 19,25 % et encaisse par MTN Money et Orange Money, parce que c'est ainsi que les entreprises paient à Douala.",
+    "Je prends en charge l'ensemble : modèle de données, authentification et rôles, paiements, interface, mise en ligne. Le code des projets présentés ici est public : vous pouvez juger sur pièces."
+  ],
+  "masquer": [],
+  "projets": [
+    {
+      "depot": "ChezNous",
+      "identifiant": "AkwaOne",
+      "titre": "AkwaOne",
+      "resume": "Boutique en ligne et marketplace multiculturelle pour quatre villes du Nouveau-Brunswick.",
+      "details": "Panier, commandes et suivi, messagerie entre acheteurs et vendeurs, espace vendeur avec abonnements, connexion par passkey. Malik, l'assistant du service client, répond en français et en anglais avec Claude. Version démo : boutiques fictives et paiements Stripe en mode test.",
+      "stack": ["JavaScript", "Tailwind CSS", "Supabase", "Stripe", "Claude API", "Vercel"],
+      "site": "https://www.akwaone.ca",
+      "couleur": "#F2B94E",
+      "stockage": { "akwaone_cookie_consent": "essential" }
+    },
+    {
+      "depot": "SaaS_PME",
+      "identifiant": "Nkap",
+      "titre": "Nkap Control",
+      "resume": "Logiciel de gestion pour les PME camerounaises : factures, trésorerie, stocks et rapports OHADA.",
+      "details": "Devis convertis en factures en un clic, liens de paiement Mobile Money, permissions par poste et par module, export PDF et Excel. L'assistant Nkap AI répond aux questions sur les chiffres de l'entreprise. Trois formules, dont une gratuite.",
+      "stack": "auto",
+      "site": "https://nkapcontrol.com",
+      "couleur": "#2FC46B"
+    },
+    {
+      "depot": "price-tracker",
+      "identifiant": "TOEIC",
+      "titre": "TOEIC Master",
+      "resume": "Entraînement chronométré au TOEIC, avec 66 questions originales et une cible : 990.",
+      "details": "Chaque réponse est corrigée et expliquée sur le moment. L'application repère les catégories les plus faibles et propose une session ciblée dessus. Tout reste dans le navigateur, sans compte ni serveur.",
+      "stack": ["HTML", "CSS", "JavaScript"],
+      "site": "https://price-tracker-sand.vercel.app",
+      "couleur": "#2F5FDB"
+    },
+    {
+      "depot": "geneva-hotel",
+      "titre": "Geneva Hôtel Douala",
+      "resume": "Site vitrine d'un hôtel de Douala, à douze minutes de l'aéroport.",
+      "details": "Neuf pages en français et en anglais : chambres, restaurant, événements, actualités, FAQ et contact. Un clic ouvre la conversation WhatsApp avec la réception.",
+      "stack": ["HTML", "CSS", "JavaScript"],
+      "site": "https://geneva-hotel.vercel.app",
+      "couleur": "#8FD3EA"
+    },
+    {
+      "depot": "sylver-screen-cinema",
+      "identifiant": "Sylver",
+      "titre": "Sylver Screen Cinema",
+      "resume": "Site et billetterie du cinéma Sylver Screen, au Douala Grand Mall.",
+      "details": "Le spectateur choisit sa place sur le plan de la salle, reçoit sa confirmation par email et peut annuler jusqu'à 25 minutes avant la séance. Côté équipe : films, séances, tarifs et réservations dans un même panneau.",
+      "stack": ["Node.js", "Express", "PostgreSQL", "JavaScript"],
+      "couleur": "#C9CDD2"
+    },
+    {
+      "depot": "Colco",
+      "titre": "Colco",
+      "resume": "Site du Collège La Conquête : formations, actualités et espace élève.",
+      "details": "Les élèves se connectent avec leur matricule pour retrouver leur compte et les nouvelles du collège.",
+      "stack": ["PHP", "MySQL", "JavaScript"],
+      "site": "https://colco.page.gd",
+      "couleur": "#D98B57"
+    }
+  ]
+}

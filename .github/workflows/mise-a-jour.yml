@@ -1,0 +1,44 @@
+name: Mise à jour du portfolio
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+  push:
+    paths: [contenu.json, 'scripts/**', 'assets/*.css', 'assets/*.js', .github/workflows/mise-a-jour.yml]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: mise-a-jour-${{ github.ref }}
+
+jobs:
+  mise-a-jour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/sync.mjs
+      - run: npm install --no-save --no-package-lock playwright-core@1.56.1
+      - run: node scripts/captures.mjs
+      - run: node scripts/build.mjs
+      - name: Publier s'il y a du nouveau
+        run: |
+          git add index.html data assets/captures
+          git diff --cached --quiet && { echo "Rien de nouveau"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Mise à jour automatique des projets"
+          git pull --rebase
+          git push
+      # GitHub coupe les tâches planifiées après 60 jours sans commit : on la réactive à chaque passage.
+      - name: Garder la tâche active
+        if: github.event_name == 'schedule'
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/mise-a-jour.yml/enable"
