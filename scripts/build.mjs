@@ -66,7 +66,7 @@ ${indexer ? `<link rel="canonical" href="${h(c.siteUrl + chemin)}">` : '<meta na
 <meta property="og:description" content="${h(description)}">
 <meta property="og:image" content="${h(c.siteUrl)}/favicon.jpg">
 <link rel="icon" href="/favicon.jpg" type="image/jpeg">
-<link rel="preload" href="/assets/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/open-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/style.css?v=${v}">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three.module.min.js","#objets":"/assets/objets.js?v=${v}","#monde":"/assets/monde.js?v=${v}"}}</script>
 <script type="application/json" id="donnees">${monde}</script>
@@ -82,8 +82,6 @@ ${indexer ? `<link rel="canonical" href="${h(c.siteUrl + chemin)}">` : '<meta na
 <main id="contenu" tabindex="-1" data-vue="${vue}" data-arret="${arret}">
 ${corps}
 </main>
-<div class="outils"><button type="button" id="son" aria-pressed="false" hidden>Activer le son</button><button type="button" id="pixels" hidden>Pixels</button></div>
-<p class="annonce" id="annonce" role="status"></p>
 </body>
 </html>
 `);
@@ -101,8 +99,8 @@ await page('index.html', {
     <h1 class="geant">${h(base)}</h1>
     <div class="texte">
       <p class="fort">${h(c.metier)} à ${h(c.ville)}. ${h(c.disponibilite)}.</p>
-      <p>${h(c.accroche)} <span class="jeu">Un pixel se cache dans chaque monde : trouvez-les !</span></p>
-      <p class="liens"><a class="bouton" href="#arret-1" data-avancer>Commencer la visite</a><a href="/projets">Voir la liste</a></p>
+      <p>${h(c.accroche)}</p>
+      <p class="liens"><span class="defiler">Scrollez pour commencer la visite</span><a href="/projets">Voir la liste</a></p>
     </div>
   </div>
 </section>
@@ -168,7 +166,7 @@ ${c.apropos.map((p) => `<section class="point"><div class="texte"><p class="fort
 await page('contact.html', {
   titre: `Contacter ${base}`, description: `Écrire à ${c.nom}.`, vue: 'contact', arret: projets.length + 1, couleur: '#FFD9A8',
   corps: `<section class="ouverture"><h1 class="geant">Écrivez-moi</h1><div class="texte">
-<p class="fort">Une mission, un projet, une question : je lis tous mes messages.</p>
+<p class="fort">Une mission, un projet, une question\u00a0: je lis tous mes messages.</p>
 <p><a class="courriel" href="mailto:${h(c.email)}">${h(c.email)}</a></p>
 <p class="liens"><button type="button" class="bouton" data-copier="${h(c.email)}" hidden>Copier l'adresse</button><a href="https://github.com/${h(c.utilisateur)}" target="_blank" rel="noopener">GitHub</a></p>
 <p class="visuellement-cache" role="status" id="etat"></p></div></section>`,
