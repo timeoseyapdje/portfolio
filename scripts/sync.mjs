@@ -4,7 +4,6 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const API = process.env.GITHUB_API_URL || 'https://api.github.com';
 const contenu = JSON.parse(await readFile('contenu.json', 'utf8'));
-const avant = JSON.parse(await readFile('data/depots.json', 'utf8').catch(() => '{"depots":[]}'));
 const user = contenu.utilisateur;
 
 const LIBELLES = {
@@ -63,7 +62,7 @@ if (!visibles.length) throw new Error('Aucun dépôt public reçu : données con
 
 // Un dépôt renommé répond encore à son ancien nom : on garde le lien avec sa fiche.
 const fiches = new Map();
-for (const p of contenu.projets) {
+for (const p of contenu.projets.filter((x) => x.depot)) {
   let r = visibles.find((v) => v.name.toLowerCase() === p.depot.toLowerCase());
   if (!r) {
     const suivi = await gh(`/repos/${user}/${p.depot}`);
@@ -83,10 +82,7 @@ const depots = await Promise.all(visibles.map(async (r) => {
   const detectes = Object.keys(LIBELLES).filter((d) => deps[d]).map((d) => LIBELLES[d]);
   const { titre, texte } = lireReadme(readme);
   const fiche = fiches.get(r.name);
-  let site;
-  for (const u of new Set([web(fiche?.site), web(r.homepage)])) {
-    if (u && await enLigne(u)) { site = u; break; }
-  }
+  const accueil = !fiche && web(r.homepage);
   return {
     nom: r.name,
     fiche: fiche?.depot,
@@ -96,10 +92,13 @@ const depots = await Promise.all(visibles.map(async (r) => {
     readmeTitre: titre,
     readmeTexte: texte,
     stack: detectes.length ? detectes : Object.keys(langages || {}).slice(0, 4),
-    site,
-    capture: avant.depots.find((d) => d.nom === r.name || (fiche && d.fiche === fiche.depot))?.capture,
+    site: accueil && await enLigne(accueil) ? accueil : undefined,
   };
 }));
 depots.sort((a, b) => b.pousse.localeCompare(a.pousse));
-await writeFile('data/depots.json', JSON.stringify({ depots }, null, 2) + '\n');
-console.log(depots.map((d) => `${d.nom} · ${d.pousse.slice(0, 10)} · ${d.site || 'pas de site'}`).join('\n'));
+const adresses = contenu.projets.map((p) => web(p.site)).filter(Boolean);
+const etats = await Promise.all(adresses.map(enLigne));
+const horsLigne = adresses.filter((_, i) => !etats[i]);
+await writeFile('data/depots.json', JSON.stringify({ depots, horsLigne }, null, 2) + '\n');
+if (horsLigne.length) console.log('Hors ligne : ' + horsLigne.join(', '));
+console.log(depots.map((d) => `${d.nom} · ${d.pousse.slice(0, 10)} · ${d.fiche ? 'fiche rédigée' : 'nouveau'}`).join('\n'));
