@@ -6,13 +6,15 @@
       "url": "https://github.com/timeoseyapdje/ChezNous",
       "pousse": "2026-12-20T03:44:13Z",
       "readmeTitre": "AkwaOne — application Next.js",
+      "readmeTexte": "Marketplace de la diaspora africaine au Canada. Ce dépôt est le point de départ réel de la plateforme décrite dans le devis technique (Next.js + Vercel + Supabase + Stripe Connect + IA). Toutes les clés secrètes restent côté serveur (variables d'environnement) — aucune n'est jamais exposée au navigateur.",
       "stack": [
-        "JavaScript",
+        "Next.js",
+        "React",
+        "TypeScript",
         "Tailwind CSS",
-        "Supabase",
         "Stripe",
-        "Claude API",
-        "Vercel"
+        "Supabase",
+        "Claude API"
       ],
       "site": "https://www.akwaone.ca",
       "capture": {
@@ -26,6 +28,7 @@
       "url": "https://github.com/timeoseyapdje/SaaS_PME",
       "pousse": "2026-12-12T08:04:36Z",
       "readmeTitre": "Nkap Control — Gestion Financière & Commerciale pour PME",
+      "readmeTexte": "Solution SaaS tout-en-un de gestion financière et commerciale, conçue spécifiquement pour les PME camerounaises et africaines. Conforme au droit OHADA et au Code Général des Impôts du Cameroun.",
       "stack": [
         "Next.js",
         "React",
@@ -48,10 +51,11 @@
       "url": "https://github.com/timeoseyapdje/price-tracker",
       "pousse": "2026-09-06T16:39:25Z",
       "readmeTitre": "TOEIC Master — Objectif 990/990",
+      "readmeTexte": "Application web statique (HTML/CSS/JS vanilla, sans backend) pour réviser le TOEIC au niveau C1, en visant un score proche de 990/990.",
       "stack": [
-        "HTML",
+        "JavaScript",
         "CSS",
-        "JavaScript"
+        "HTML"
       ],
       "site": "https://price-tracker-sand.vercel.app",
       "capture": {
@@ -71,7 +75,8 @@
       ],
       "site": "https://geneva-hotel.vercel.app",
       "capture": {
-        "fichier": "assets/captures/geneva-hotel.jpg"
+        "fichier": "assets/captures/geneva-hotel.jpg",
+        "pousse": "2026-05-30T13:16:46Z"
       }
     },
     {
@@ -80,11 +85,10 @@
       "url": "https://github.com/timeoseyapdje/sylver-screen-cinema",
       "pousse": "2026-05-23T13:04:02Z",
       "readmeTitre": "🎬 Sylver Screen Cinema — Site Web Complet",
+      "readmeTexte": "Site web professionnel pour le cinéma Sylver Screen situé au Douala Grand Mall, Cameroun.",
       "stack": [
-        "Node.js",
         "Express",
-        "PostgreSQL",
-        "JavaScript"
+        "PostgreSQL"
       ],
       "capture": {
         "fichier": "assets/captures/sylver-screen-cinema.jpg",
@@ -96,9 +100,11 @@
       "fiche": "Colco",
       "url": "https://github.com/timeoseyapdje/Colco",
       "pousse": "2025-09-10T16:25:16Z",
+      "description": "The official web site of the college \"La Conquete\"",
       "stack": [
         "PHP",
-        "MySQL",
+        "CSS",
+        "Hack",
         "JavaScript"
       ],
       "site": "https://colco.page.gd",
