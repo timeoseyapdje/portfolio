@@ -12,4 +12,6 @@
 
 **Typographie.** Open Sans Condensed, très grasse et très grande, comme sur une affiche de film. Les objets se logent dans la place libre et ne couvrent jamais un texte. La même famille, moins serrée, pour le texte courant.
 
+**Mouvement.** Chaque objet surgit avec un rebond quand on approche, puis joue sa scène une fois ; un clic la rejoue. Toutes suivent les mêmes principes d'animation (Disney, repris par Lasseter pour la 3D) : prise d'élan, étirement et tassement, dépassement, pièces décalées, amorti. Une scène commence et finit dans la même pose.
+
 **Garde-fous.** Défilement natif, jamais détourné. Toutes les pages se lisent sans 3D et sans JavaScript. `prefers-reduced-motion` coupe les déplacements et les rotations. Aucun son.
