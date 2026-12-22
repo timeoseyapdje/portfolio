@@ -49,6 +49,17 @@
       ]
     },
     {
+      "nom": "AfriSchen",
+      "fiche": "AfriSchen",
+      "url": "https://github.com/timeoseyapdje/AfriSchen",
+      "pousse": "2026-08-07T22:13:56Z",
+      "stack": [
+        "JavaScript",
+        "HTML",
+        "CSS"
+      ]
+    },
+    {
       "nom": "Colco",
       "fiche": "Colco",
       "url": "https://github.com/timeoseyapdje/Colco",

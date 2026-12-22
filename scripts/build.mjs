@@ -35,7 +35,7 @@ depots.filter((d) => !d.fiche).forEach((d, i) => projets.push(auto(d, i)));
 for (const p of projets) if (horsLigne.includes(p.site)) delete p.site;
 projets.sort((a, b) => b.date.localeCompare(a.date));
 
-// Un titre long en un seul mot (AfriqueSchengen) peut se couper à sa majuscule.
+// Un titre long en un seul mot peut se couper à sa majuscule.
 const ht = (t) => h(t).replace(/([a-zà-ÿ]{5,})([A-Z][a-zà-ÿ]{5,})/g, '$1<wbr>$2');
 
 /* ---------- Gabarit ---------- */
@@ -82,7 +82,8 @@ ${indexer ? `<link rel="canonical" href="${h(c.siteUrl + chemin)}">` : '<meta na
 <main id="contenu" tabindex="-1" data-vue="${vue}" data-arret="${arret}">
 ${corps}
 </main>
-<button type="button" class="son" id="son" aria-pressed="false" hidden>Activer le son</button>
+<div class="outils"><button type="button" id="son" aria-pressed="false" hidden>Activer le son</button><button type="button" id="pixels" hidden>Pixels</button></div>
+<p class="annonce" id="annonce" role="status"></p>
 </body>
 </html>
 `);
@@ -100,7 +101,7 @@ await page('index.html', {
     <h1 class="geant">${h(base)}</h1>
     <div class="texte">
       <p class="fort">${h(c.metier)} à ${h(c.ville)}. ${h(c.disponibilite)}.</p>
-      <p>${h(c.accroche)}</p>
+      <p>${h(c.accroche)} <span class="jeu">Un pixel se cache dans chaque monde : trouvez-les !</span></p>
       <p class="liens"><a class="bouton" href="#arret-1" data-avancer>Commencer la visite</a><a href="/projets">Voir la liste</a></p>
     </div>
   </div>

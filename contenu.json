@@ -83,12 +83,12 @@
       "site": "https://price-tracker-sand.vercel.app"
     },
     {
+      "depot": "AfriSchen",
       "slug": "afriqueschengen",
       "titre": "AfriqueSchengen",
       "objet": "bobine",
       "geste": "Touchez la bobine pour tirer le fil.",
       "couleur": "#F0935A",
-      "date": "2026-08-08",
       "resume": "Le site d'un atelier de couture sur mesure à Yaoundé.",
       "points": [
         ["Un atelier et son savoir-faire", "Robes, tenues traditionnelles et ensembles de cérémonie, taillés dans le pagne, le wax ou la dentelle choisis par le client."],
