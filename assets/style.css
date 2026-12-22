@@ -1,0 +1,124 @@
+@font-face { font-family: Anybody; src: url(/assets/fonts/anybody.woff2) format("woff2"); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url(/assets/fonts/hanken-grotesk.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --noir: #0b0b0c;
+  --blanc: #fff;
+  --marge: clamp(16px, 4vw, 64px);
+  --rayon: clamp(18px, 2.4vw, 32px);
+  --onglet: 52px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--blanc); color: var(--noir); font: 400 1.0625rem/1.55 "Hanken Grotesk", sans-serif; overflow-x: clip; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+img, svg { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1.5px; }
+a:hover { text-decoration-thickness: 3px; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+h1, h2, h3 { font-family: Anybody, "Hanken Grotesk", sans-serif; font-weight: 900; font-stretch: 135%; line-height: .95; letter-spacing: -.03em; text-wrap: balance; }
+h2 { font-size: clamp(2.2rem, 6.5vw, 5.5rem); }
+
+.evitement { position: absolute; left: 16px; top: -80px; z-index: 50; background: var(--noir); color: var(--blanc); padding: 12px 18px; }
+.evitement:focus { top: 16px; }
+.visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.liens { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; font-weight: 600; }
+.liens a:not(.bouton) { padding-block: 10px; }
+.bouton { display: inline-block; border: 0; cursor: pointer; font: inherit; font-weight: 700; padding: 13px 22px; border-radius: 10px; background: var(--b-fond, var(--noir)); color: var(--b-texte, var(--blanc)); text-decoration: none; }
+.bouton:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--b-fond, var(--noir)) 35%, transparent); }
+
+/* Accueil : le dossier du logo */
+.accueil { min-height: 100svh; display: flex; flex-direction: column; padding: 0 var(--marge) var(--marge); }
+nav { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 4px clamp(16px, 2.5vw, 34px); padding: 14px 0; font-weight: 600; position: relative; z-index: 5; }
+nav a { text-decoration: none; padding: 10px 0; }
+nav a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+
+.feuilles { position: relative; height: clamp(118px, 16vw, 270px); margin: 0 clamp(8px, 3vw, 48px); }
+.feuille { position: absolute; top: 20%; left: calc(var(--i) * 23%); width: 31%; transform: rotate(calc((var(--i) - 1.5) * 2.2deg)); transform-origin: 50% 100%; transition: translate .3s cubic-bezier(.2, .8, .2, 1); animation: sortir .9s cubic-bezier(.16, 1, .3, 1) calc(.15s + var(--i) * .11s) backwards; }
+.feuille img { width: 100%; border-radius: 8px; border: 1px solid #0b0b0c30; }
+.feuille:hover, .feuille:focus-visible { translate: 0 -26px; }
+@keyframes sortir { from { translate: 0 90%; } }
+
+.dossier { position: relative; z-index: 2; color: var(--blanc); --b-fond: var(--blanc); --b-texte: var(--noir); }
+.accueil .dossier { flex: 1; display: flex; }
+/* Languette : bord droit en pente, comme sur le logo */
+.dossier::before { content: ""; position: absolute; bottom: calc(100% - 1px); left: 0; width: min(38%, 420px); height: var(--onglet); background: var(--noir); border-radius: var(--rayon) 0 0 0; clip-path: polygon(0 0, calc(100% - 44px) 0, 100% 100%, 0 100%); }
+.face { position: relative; flex: 1; background: var(--noir); border-radius: 0 var(--rayon) var(--rayon) var(--rayon); padding: clamp(24px, 4vw, 60px); }
+.face::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: var(--blanc); }
+.accueil .face { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(24px, 5vw, 80px); align-items: center; }
+h1 { font-size: clamp(2.3rem, 6.3vw, 6.6rem); margin-bottom: .32em; }
+h1 span:first-child { display: block; }
+.identite p { max-width: 36em; }
+.identite .metier { font-weight: 700; font-size: 1.2rem; margin-bottom: .4em; }
+.identite .liens { margin-top: 24px; }
+.identite .modif { margin-top: 18px; color: #c4c4c8; }
+.photo { width: clamp(150px, 21vw, 320px); text-align: center; }
+.portrait { width: 100%; }
+.photo span { display: block; font: 900 clamp(2.4rem, 5.6vw, 5.3rem)/1 Anybody, sans-serif; font-stretch: 118%; margin-top: .22em; }
+.paupieres { opacity: 0; animation: cligner 5.2s steps(1) infinite; }
+@keyframes cligner { 0%, 95%, 100% { opacity: 0; } 96%, 98% { opacity: 1; } }
+
+/* Projets : chemises empilées */
+section { padding: clamp(64px, 10vw, 140px) var(--marge) 0; }
+.intro { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 40px; margin-bottom: clamp(24px, 4vw, 48px); }
+.intro p { font-size: 1.2rem; }
+.chemise { position: relative; --texte: var(--noir); color: var(--texte); --b-fond: var(--texte); --b-texte: var(--c); }
+.chemise.sombre { --texte: var(--blanc); }
+.chemise:not(:first-of-type) { margin-top: 20px; }
+.onglet { position: relative; display: flex; align-items: center; width: max-content; max-width: 100%; height: var(--onglet); padding: 0 54px 0 24px; background: var(--c); border-radius: 18px 0 0 0; clip-path: polygon(0 0, calc(100% - 40px) 0, 100% 100%, 0 100%); margin-bottom: -1px; }
+.onglet h3 { font-size: clamp(1rem, 1.3vw, 1.15rem); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.corps { background: var(--c); border-radius: 0 var(--rayon) var(--rayon) var(--rayon); padding: clamp(22px, 3.4vw, 52px); display: grid; gap: clamp(24px, 4vw, 64px); }
+.texte { display: flex; flex-direction: column; gap: 16px; max-width: 40em; }
+.resume { font-size: clamp(1.45rem, 2.5vw, 2.3rem); font-weight: 700; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; }
+.stack span { font-weight: 700; }
+.capture { width: 100%; border-radius: 10px; align-self: center; }
+
+@media (min-width: 900px) {
+  .corps { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .chemise .onglet { margin-left: calc(var(--n) * 15.5%); }
+  .chemise .corps { border-radius: var(--rayon); }
+  .chemise:first-of-type .corps { border-top-left-radius: 0; }
+}
+/* L'empilement n'a lieu que si une chemise entière tient à l'écran */
+@media (min-width: 1100px) and (min-height: 760px) {
+  .chemise { position: sticky; top: 12px; }
+  .chemise:not(:first-of-type) { margin-top: 48px; }
+  .corps { min-height: min(620px, calc(100svh - 90px)); }
+}
+
+.autres li { padding: 18px 0; border-top: 2px solid var(--noir); display: grid; gap: 4px 40px; }
+.autres ul { margin-top: 32px; }
+.autres a { font-weight: 700; font-size: 1.3rem; }
+
+.outils li { display: grid; gap: 8px 40px; padding: 14px 0; align-items: center; }
+.outils strong { font-size: clamp(1.3rem, 2.2vw, 1.9rem); line-height: 1.1; }
+.outils span { display: flex; flex-wrap: wrap; gap: 8px; }
+.outils a { background: var(--c); padding: 8px 26px 8px 14px; font-weight: 600; text-decoration: none; border-radius: 8px 0 0 0; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 0 100%); }
+.outils a.sombre { color: var(--blanc); }
+.outils a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.apropos { display: grid; gap: 28px clamp(32px, 6vw, 100px); }
+.apropos div { display: grid; gap: 1em; font-size: clamp(1.15rem, 1.7vw, 1.5rem); line-height: 1.45; max-width: 34em; }
+@media (min-width: 760px) {
+  .outils li, .autres li { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .apropos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+.contact { margin: calc(clamp(64px, 10vw, 140px) + var(--onglet)) var(--marge) var(--marge); }
+.contact h2 { max-width: 13em; font-size: clamp(1.9rem, 5vw, 4.4rem); margin-bottom: .7em; }
+.courriel { font-size: clamp(1.1rem, 2.4vw, 1.8rem); overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  nav { justify-content: space-between; }
+  .feuilles { height: 32vw; margin: 0; }
+  .feuille { width: 50%; left: calc(var(--i) * 16.6%); }
+  h1 { font-size: clamp(1.65rem, 8.6vw, 3.4rem); }
+  .accueil .face { grid-template-columns: 1fr; align-content: center; }
+  .photo { grid-row: 1; width: 116px; }
+  .photo span { font-size: 1.95rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
