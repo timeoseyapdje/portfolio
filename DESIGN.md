@@ -6,7 +6,7 @@
 
 **Le monde.** Une boucle en 3D (Three.js) : le dossier CODE, les projets, puis la boîte aux lettres. Les pages ne le quittent jamais. Changer de page, c'est déplacer la caméra : devant un objet, autour de lui, ou au-dessus de toute la boucle pour la liste des projets.
 
-**Objets, pas captures.** Un étal pour AkwaOne, une calculatrice pour Nkap Control, une carte ESP32 pour la station RS485, un chronomètre pour TOEIC Master, un scooter pour ShopLink, un cartable pour Colco. Chacun réagit quand on le touche.
+**Objets, pas captures.** Un étal pour AkwaOne, une calculatrice pour Nkap Control, une carte ESP32 pour la station RS485, un chronomètre pour TOEIC Master, une bobine pour AfriqueSchengen, un scooter pour ShopLink, un cartable pour Colco. Chacun réagit quand on le touche.
 
 **Le jeu.** Timéo a perdu un pixel rose dans chaque monde. Chaque pixel ramassé rejoint sa couronne, qui devient dorée quand elle est complète. Un pixel vit derrière ou sur son objet : il faut le faire tourner. Le compteur en bas de l'écran donne un indice.
 
