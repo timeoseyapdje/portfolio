@@ -16,7 +16,7 @@ main:focus { outline: none; }
 
 /* Le titre géant passe derrière la scène, le texte passe devant. */
 /* Jamais de fond totalement opaque au-dessus de la scène : Chromium rognerait le canvas du mauvais côté. */
-.barre, .son { --voile: color-mix(in srgb, var(--fond) 99.6%, transparent); }
+.barre, .outils { --voile: color-mix(in srgb, var(--fond) 99.6%, transparent); }
 #scene { position: fixed; inset: 0; width: 100%; height: 100lvh; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .5s; }
 .avec-3d #scene { opacity: 1; }
 .geant { position: relative; z-index: 0; font: 900 clamp(3rem, 12vw, 13.5rem)/.82 Anybody, "Hanken Grotesk", sans-serif; font-stretch: 122%; letter-spacing: -.045em; text-wrap: balance; }
@@ -29,7 +29,12 @@ main:focus { outline: none; }
 .barre a:hover, .barre [aria-current] { text-decoration: underline; text-decoration-thickness: 3px; }
 .barre nav { display: flex; gap: clamp(14px, 2.4vw, 34px); }
 .marque { font-family: Anybody, sans-serif; font-weight: 900; font-stretch: 122%; letter-spacing: -.02em; }
-.son { position: fixed; left: calc(var(--marge) - 10px); bottom: 10px; z-index: 5; background: var(--voile); border: 0; border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 1rem; font-weight: 650; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: .22em; }
+.outils { position: fixed; left: calc(var(--marge) - 10px); bottom: 10px; z-index: 5; display: flex; gap: 8px; }
+.annonce { position: fixed; left: 50%; bottom: 68px; z-index: 6; translate: -50% 20px; width: max-content; max-width: min(30rem, calc(100vw - 36px)); padding: 14px 20px; border-radius: 12px; background: rgb(17 17 19 / .99); color: #fff; font-weight: 650; line-height: 1.35; opacity: 0; visibility: hidden; transition: opacity .25s, translate .35s cubic-bezier(.16, 1, .3, 1), visibility .25s; }
+.annonce.la { opacity: 1; visibility: visible; translate: -50% 0; }
+.annonce :focus-visible { outline-color: #fff; }
+.sans-3d .jeu { display: none; }
+.outils button { background: var(--voile); border: 0; border-radius: 8px; padding: 8px 10px; font: inherit; font-variant-numeric: tabular-nums; font-size: 1rem; font-weight: 650; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: .22em; white-space: nowrap; }
 
 .liens { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; font-weight: 700; }
 .liens a:not(.bouton) { padding-block: 12px; }
@@ -87,7 +92,8 @@ main.arrive :is(.ouverture > *, .plan > *, .arret:first-child .cadre > *) { anim
   .plan h1 { margin-bottom: 12px; }
   .marque { font-size: 1rem; }
   .barre { font-size: 1rem; }
-  .son { font-size: .95rem; bottom: 6px; }
+  .outils { bottom: 6px; }
+  .outils button { font-size: .95rem; }
 }
 @media (max-width: 460px) { .marque { max-width: 5.6em; line-height: 1; } }
 @media (prefers-reduced-motion: reduce) {

@@ -83,22 +83,6 @@
       "site": "https://price-tracker-sand.vercel.app"
     },
     {
-      "slug": "afriqueschengen",
-      "titre": "AfriqueSchengen",
-      "objet": "bobine",
-      "geste": "Touchez la bobine pour tirer le fil.",
-      "couleur": "#F0935A",
-      "date": "2026-08-08",
-      "resume": "Le site d'un atelier de couture sur mesure à Yaoundé.",
-      "points": [
-        ["Un atelier et son savoir-faire", "Robes, tenues traditionnelles et ensembles de cérémonie, taillés dans le pagne, le wax ou la dentelle choisis par le client."],
-        ["Voir avant de commander", "La galerie montre les créations portées, dont tout un cortège de mariage à Strasbourg."],
-        ["Prendre rendez-vous", "Le client écrit à l'atelier sur WhatsApp. Pendant le chargement, une aiguille s'enfile."]
-      ],
-      "stack": ["HTML", "CSS", "JavaScript"],
-      "site": "https://afrischen.vercel.app"
-    },
-    {
       "slug": "shoplink",
       "titre": "ShopLink",
       "objet": "scooter",

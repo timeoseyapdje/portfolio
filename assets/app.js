@@ -9,8 +9,28 @@ const progression = () => {
   const h = racine.scrollHeight - innerHeight; return h > 0 ? Math.min(1, scrollY / h) : 0;
 };
 const agir = (i) => { if (monde?.agir(i)) sonner(arrets[i].objet); };
+/* ---------- Les pixels perdus : un par monde, mémorisés sur l'appareil ---------- */
+const cle = (a) => a.slug || a.objet; let trouves = new Set();
+try { trouves = new Set(JSON.parse(localStorage.getItem('pixels') || '[]')); } catch { /* stockage indisponible : la partie dure le temps de la visite */ }
+const manquants = () => arrets.map((a, i) => ({ ...a, i })).filter((a) => !trouves.has(cle(a)));
+const compteur = $('#pixels'); const annonce = $('#annonce'); let fermer;
+const annoncer = (html, duree = 5000) => { annonce.innerHTML = html; annonce.classList.add('la'); clearTimeout(fermer); fermer = setTimeout(() => annonce.classList.remove('la'), duree); };
+const compter = () => { compteur.textContent = `Pixels ${arrets.length - manquants().length}/${arrets.length}`; };
+const FINI = 'Tous les pixels sont là. Merci, ma couronne est complète ! <a href="/contact">Écrivez-moi</a>';
+const surPixel = (i, n, total) => {
+  trouves.add(cle(arrets[i])); try { localStorage.setItem('pixels', JSON.stringify([...trouves])); } catch { /* idem */ }
+  compter(); $('.ramasser', main)?.remove(); sonner(n === total ? 'complet' : 'pixel');
+  if (n === total) annoncer(FINI, 12000); else annoncer(`Pixel retrouvé ! Encore ${total - n}.`, 3000);
+};
+compteur.addEventListener('click', () => {
+  const m = manquants(); if (!m.length) { annoncer(FINI, 9000); return; }
+  const a = m[0]; const [url, nom] = a.slug ? [`/projets/${a.slug}`, a.titre.replace(/[&<>"]/g, '')] : a.i ? ['/contact', 'la boîte aux lettres'] : ['/', 'le dossier'];
+  annoncer(`Le prochain se cache près de <a href="${url}">${nom}</a>. Faites tourner l'objet pour le voir.`, 9000);
+});
+
 const surClic = (c) => {
-  if (c === 'timeo') { if (vue === 'promenade' || vue === 'plan') naviguer('/a-propos'); return; }
+  if (c.pixel !== undefined) { monde.ramasser(c.pixel); return; }
+  if (c === 'timeo') { if (vue === 'plan') naviguer('/a-propos'); else { monde.masquer(); sonner('masque'); } return; }
   if (vue === 'plan') naviguer(c === 0 ? '/' : arrets[c].slug ? `/projets/${arrets[c].slug}` : '/contact'); else agir(c);
 };
 
@@ -18,11 +38,11 @@ const surClic = (c) => {
 async function lancer() {
   try {
     const [{ creerMonde }, o] = await Promise.all([import('#monde'), import('#objets')]);
-    sons = o.SONS; monde = creerMonde(canvas, arrets, { calme, surClic });
+    sons = o.SONS; monde = creerMonde(canvas, arrets, { calme, surClic, surPixel }); monde.reprendre(arrets.map((a, i) => (trouves.has(cle(a)) ? i : -1)).filter((i) => i >= 0)); compter();
   } catch (e) { racine.classList.add('sans-3d'); console.warn('3D indisponible', e); return; }
   let l, h; const taille = () => { if (l === innerWidth && Math.abs(h - innerHeight) < 120 && innerWidth < 820) return; l = innerWidth; h = innerHeight; monde.taille(l, h, devicePixelRatio); }; // la barre d'adresse mobile ne redimensionne pas la scène
   taille(); addEventListener('resize', taille);
-  monde.aller(vue, +main.dataset.arret); monde.avancer(progression()); monde.placer(); racine.classList.add('avec-3d'); $('#son').hidden = false;
+  monde.aller(vue, +main.dataset.arret); monde.avancer(progression()); monde.placer(); racine.classList.add('avec-3d'); $('#son').hidden = compteur.hidden = false;
   canvas.addEventListener('webglcontextlost', () => { racine.classList.remove('avec-3d'); racine.classList.add('sans-3d'); });
   let avant = performance.now(); let couleur;
   const boucle = (t) => { const dt = Math.min(0.05, (t - avant) / 1000); avant = t; monde.avancer(progression()); const c = monde.image(dt); if (c !== couleur) { couleur = c; racine.style.setProperty('--fond', '#' + c); } requestAnimationFrame(boucle); };
@@ -61,6 +81,8 @@ function equiper() {
   main.querySelectorAll('[data-objet]').forEach((a) => { const i = +a.dataset.objet; for (const [e, v] of [['pointerenter', i], ['focus', i], ['pointerleave', -1], ['blur', -1]]) a.addEventListener(e, () => monde?.survoler(v)); });
   const geste = $('.geste', main); // l'objet se manipule aussi au clavier
   if (geste && monde) { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'animer', textContent: "Animer l'objet" }); b.addEventListener('click', () => agir(+main.dataset.arret)); geste.after(b); }
+  const ici = vue === 'projet' || vue === 'contact' ? +main.dataset.arret : vue === 'promenade' ? 0 : -1;
+  if (monde && arrets[ici] && !trouves.has(cle(arrets[ici]))) { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'animer ramasser', textContent: 'Ramasser le pixel caché' }); b.addEventListener('click', () => { if (monde.ramasser(ici)) compteur.focus({ preventScroll: true }); }); $('.texte', main).append(b); }
   const copier = $('[data-copier]', main);
   if (copier && navigator.clipboard) {
     copier.hidden = false; copier.addEventListener('click', async () => {

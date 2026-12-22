@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 
 export const NOIR = '#111113';
+const ROUGE = '#E3122B';
+export const PIXEL = '#FF1F8F';
 const cache = new Map();
 export const mat = (couleur, o = {}) => {
   const cle = couleur + JSON.stringify(o);
@@ -65,7 +67,23 @@ const cubes = (liste, taille) => {
   return m;
 };
 
-/* ---------- Timéo, en pixels ---------- */
+/* Son masque : r rouge, w blanc, # noir. Même silhouette que la tête. */
+const MASQUE = `
+......###r###......
+.....r###r###r.....
+....##r##r##r##....
+....###r#r#r###....
+....r##rrrrr##r....
+....ww###r###ww....
+....#www#r#www#....
+....##ww#r#ww##....
+....r##rrrrr##r....
+.....#r##r##r#.....
+.....##r#r#r##.....
+......##rrr##......
+.......##r##.......`.trim().split('\n');
+
+/* ---------- Timéo, en pixels, version tisseur de toile ---------- */
 export function personnage() {
   const T = 0.066; const tete = [];
   const lignes = PORTRAIT.slice(0, 13);
@@ -85,21 +103,55 @@ export function personnage() {
   const oeil = () => pose(new THREE.BoxGeometry(T, T, T * 0.4), NOIR, [0, 0, 4.4 * T]);
   const g1 = oeil(); const g2 = oeil(); const yeux = groupe(g1, g2);
   g1.position.set(-2.5 * T, 4.5 * T, 4.45 * T); g2.position.set(2.5 * T, 4.5 * T, 4.45 * T); T1.add(yeux);
-  const corps = groupe(bloc(0.62, 0.56, 0.36, NOIR, [0, 0.7, 0], [], 0.05), bloc(0.2, 0.09, 0.02, '#fff', [0, 0.94, 0.18], [], 0.01));
-  const membre = (x, y, H, l, bout) => {
-    const g = groupe(bloc(l, H, l, NOIR, [0, -H / 2, 0], [], 0.03), bout); g.position.set(x, y, 0); return g;
-  };
-  const jambe = (x) => membre(x, 0.44, 0.34, 0.22, bloc(0.24, 0.12, 0.36, '#fff', [0, -0.38, 0.06], [], 0.04));
-  const bras = (x) => membre(x, 0.95, 0.4, 0.15, bloc(0.16, 0.14, 0.16, '#fff', [0, -0.45, 0], [], 0.03));
+  // Le masque : mêmes cubes que la tête, un peu plus grands, posés de haut en bas.
+  const peau = []; MASQUE.forEach((l, j) => {
+    const a = l.search(/[^.]/); const b = 18 - a;
+    for (let z = 0; z < 9; z++) for (let i = a; i <= b; i++) {
+      if (z > 0 && z < 8 && i > a && i < b && j > 0 && j < 12) continue;
+      if (z === 8 && (i === a || i === b)) continue;
+      const c = z === 0 ? { r: ROUGE, w: '#ffffff' }[l[i]] || NOIR : i === 9 || j === 4 || j === 8 || (z === 4 && j < 11) ? ROUGE : NOIR;
+      peau.push([i - 9, 12 - j, 4 - z, c]);
+    }
+  });
+  const masque = cubes(peau, T); masque.scale.setScalar(1.06); masque.position.y = -0.02; masque.frustumCulled = false; T1.add(masque);
+
+  // Combinaison à toile, veste ouverte, capuche rouge et casque autour du cou.
+  const VESTE = '#3b3b46'; const P = 0.03; const embleme = [];
+  ['.r.....r.', 'r..r.r..r', '.r..r..r.', '..rrrrr..', '.r.rrr.r.', 'r...r...r', '.r.....r.'].forEach((l, y) => [...l].forEach((k, x) => { if (k === 'r') embleme.push([x - 4, 6 - y, 0, ROUGE]); }));
+  const araignee = cubes(embleme, P); araignee.position.set(0, 0.66, 0.185);
+  const corps = groupe(bloc(0.6, 0.56, 0.34, NOIR, [0, 0.7, 0], [], 0.05), araignee,
+    ...[-1, 1].map((c) => bloc(0.17, 0.52, 0.42, VESTE, [c * 0.25, 0.71, 0], [], 0.04)), bloc(0.62, 0.5, 0.08, VESTE, [0, 0.71, -0.19], [], 0.03),
+    bloc(0.56, 0.2, 0.16, ROUGE, [0, 0.94, -0.24], [0.25, 0, 0], 0.06), bloc(0.62, 0.05, 0.36, ROUGE, [0, 0.44, 0], [], 0.02),
+    tore(0.23, 0.032, '#f4f4f6', [0, 0.99, 0.02], [Math.PI / 2 - 0.25, 0, 0]), ...[-1, 1].map((c) => cyl(0.085, 0.085, 0.09, ROUGE, [c * 0.2, 0.93, 0.2], [Math.PI / 2, 0, c * 0.4], 20)));
+  const membre = (x, y, H, l, couleur, ...bouts) => { const g = groupe(bloc(l, H, l, couleur, [0, -H / 2, 0], [], 0.03), ...bouts); g.position.set(x, y, 0); return g; };
+  const jambe = (x) => membre(x, 0.44, 0.34, 0.22, NOIR, bloc(0.23, 0.03, 0.23, ROUGE, [0, -0.2, 0], [], 0.01), bloc(0.25, 0.11, 0.37, ROUGE, [0, -0.36, 0.06], [], 0.04), bloc(0.26, 0.05, 0.39, '#ffffff', [0, -0.415, 0.06], [], 0.02));
+  const bras = (x) => membre(x, 0.95, 0.38, 0.17, VESTE, bloc(0.175, 0.04, 0.175, ROUGE, [0, -0.37, 0], [], 0.01), bloc(0.15, 0.1, 0.15, NOIR, [0, -0.43, 0], [], 0.03), bloc(0.15, 0.05, 0.15, ROUGE, [0, -0.5, 0], [], 0.02));
   const jg = jambe(-0.16); const jd = jambe(0.16); const bg = bras(-0.4); const bd = bras(0.4);
-  const g = groupe(T1, corps, jg, jd, bg, bd);
+  const main = new THREE.Object3D(); main.position.y = -0.52; bd.add(main);
+
+  // L'ordinateur : le capot, tourné vers le visiteur, porte son logo.
+  const capot = groupe(bloc(0.62, 0.42, 0.03, '#24242b', [0, 0.21, 0], [], 0.02), plan(0.4, 0.2, toile(256, 128, (x, l, H) => { x.fillStyle = '#24242b'; x.fillRect(0, 0, l, H); ecrit(x, '</>', 92, l / 2, H * 0.52, '#FF3B52'); }), [0, 0.21, 0.018]));
+  capot.position.set(0, 0, 0.2); capot.rotation.x = 0.3;
+  const ordi = groupe(bloc(0.62, 0.03, 0.4, '#5a5a66', [0, 0, 0], [], 0.01), capot); ordi.position.set(0, 0.62, 0.52); ordi.visible = false;
+
+  const g = groupe(T1, corps, jg, jd, bg, bd, ordi);
+  // La couronne : un cube par pixel retrouvé, dorée quand elle est complète.
+  const couronne = groupe(); couronne.position.y = 13.6 * T; T1.add(couronne);
   g.userData = {
-    marcher(phase, force, regard, salut) {
-      const s = Math.sin(phase) * force;
-      jg.rotation.x = s * 0.9; jd.rotation.x = -s * 0.9; bg.rotation.x = -s * 0.8;
-      bd.rotation.x = s * 0.8 * (1 - salut); bd.rotation.z = salut * (2.55 + Math.sin(phase * 1.0) * 0.25);
-      corps.position.y = T1.position.y - 1.02; T1.position.y = 1.02 + Math.abs(Math.cos(phase)) * 0.05 * force;
-      T1.rotation.y = regard.x * 0.5; T1.rotation.x = -regard.y * 0.25;
+    main,
+    coiffer(n, total) {
+      couronne.clear(); const m = mat(n === total ? '#FFC21A' : PIXEL, n === total ? { metalness: 0.5, roughness: 0.3 } : {});
+      for (let i = 0; i < n; i++) { const t = Math.PI / 2 + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI * 2) / total; couronne.add(bloc(0.15, 0.17, 0.15, m, [Math.cos(t) * 0.36, i % 2 ? 0.02 : 0.08, Math.sin(t) * 0.24], [], 0.015)); }
+    },
+    masquer(f) { masque.count = Math.round(peau.length * f); masque.visible = f > 0; yeux.visible = f < 0.6; },
+    /* force : marche ; salut : bras levé ; code : tape sur l'ordinateur ; vol : suspendu à la toile */
+    marcher(t, phase, force, regard, salut, code, vol) {
+      const s = Math.sin(phase) * force * (1 - vol); const frappe = Math.sin(t * 17) * 0.07 * code;
+      jg.rotation.x = s * 0.9 - vol * 1.15; jd.rotation.x = -s * 0.9 - vol * 0.35; bg.rotation.x = -s * 0.8 * (1 - code) - code * (1.05 + frappe) + vol * 0.7;
+      bd.rotation.x = s * 0.8 * (1 - salut) * (1 - code) - code * (1.05 - frappe) * (1 - salut); bd.rotation.z = salut * (2.55 + Math.sin(t * 7) * 0.25 * (1 - vol)) - code * 0.25 * (1 - salut); bg.rotation.z = code * 0.25;
+      ordi.visible = code > 0.05; ordi.scale.setScalar(Math.max(0.01, code)); capot.rotation.x = 0.3 + (1 - code) * -1.6;
+      corps.position.y = Math.abs(Math.cos(phase)) * 0.05 * force; T1.position.y = 1.02 + corps.position.y;
+      T1.rotation.y = regard.x * 0.5 * (1 - code * 0.6); T1.rotation.x = -regard.y * 0.25 + code * 0.14;
       yeux.position.set(Math.round(regard.x * 0.9) * T * 0.5, Math.round(regard.y * 0.9) * T * 0.5, 0);
     },
   };
@@ -185,7 +237,16 @@ function calculatrice() {
   const g = groupe(c); const or = mat('#FFC83D', METAL);
   [[1.25, 6, 0.35], [1.7, 3, -0.15], [1.45, 2, 0.95]].forEach(([x, n, z]) => { for (let i = 0; i < n; i++) g.add(cyl(0.3, 0.3, 0.1, or, [x + Math.sin(i * 7) * 0.025, 0.06 + i * 0.115, z + Math.cos(i * 5) * 0.025])); });
   g.add(cyl(0.3, 0.3, 0.1, or, [-1.35, 0.32, 0.45], [1.25, 0, 0.3]));
+  // Le tableau de bord, avec des chiffres fictifs.
+  const tableau = groupe(bloc(2.3, 1.6, 0.1, '#17201b', [0, 0, 0], [], 0.08), plan(2.12, 1.42, toile(848, 568, (x, l, H) => {
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, l, H); x.fillStyle = '#111113'; x.textAlign = 'left'; x.textBaseline = 'middle';
+    x.font = '900 64px Anybody, sans-serif'; x.fillText('Trésorerie', 44, 76); x.font = '600 34px "Hanken Grotesk", sans-serif'; x.fillText('Exemple, chiffres fictifs', 46, 138);
+    x.fillStyle = '#dfe5e1'; for (const y of [230, 330, 430]) x.fillRect(44, y, l - 88, 3); x.fillStyle = '#111113'; x.fillRect(44, 520, l - 88, 5);
+  }), [0, 0, 0.056]));
+  const barres = [0.32, 0.44, 0.38, 0.58, 0.66, 0.84].map((v, i) => { const b = groupe(bloc(0.2, v, 0.1, i === 5 ? '#F2B94E' : '#21c45d', [0, v / 2, 0], [], 0.02)); b.position.set(-0.82 + i * 0.33, -0.59, 0.1); tableau.add(b); return b; });
+  tableau.position.set(1.5, 1.95, -0.75); tableau.rotation.set(-0.08, -0.22, 0); g.add(tableau, cyl(0.05, 0.05, 1.4, '#17201b', [1.5, 0.7, -0.85]), cyl(0.42, 0.46, 0.07, '#17201b', [1.5, 0.04, -0.85]));
   g.userData.agir = (t, a) => {
+    barres.forEach((b, i) => { b.scale.y = a ? Math.max(0.02, 1 - (1 - Math.min(1, Math.max(0, (1 - a) * 2.2 - i * 0.17))) ** 3) : 1; });
     ticket.position.y = 1.9 + Math.sin(Math.min(1, a * 1.15) * Math.PI) * 1.25;
     touches.forEach((k, i) => { k.position.z = 0.29 - (a && Math.floor((1 - a) * 26) % 16 === (i * 7) % 16 ? 0.07 : 0); });
   };
@@ -239,7 +300,7 @@ function chrono() {
   return g;
 }
 
-/* ---------- AfriqueSchengen : la bobine et l'aiguille ---------- */
+/* ---------- Couture : la bobine et l'aiguille ---------- */
 function bobine() {
   const bois = '#e8c79a'; const b = groupe(cyl(0.95, 0.95, 0.22, bois, [0, 0.12, 0]), cyl(0.95, 0.95, 0.22, bois, [0, 2.2, 0]), cyl(0.68, 0.68, 1.9, '#1b4f8f', [0, 1.16, 0]), cyl(0.2, 0.2, 0.02, '#6b4423', [0, 2.32, 0]));
   for (let i = 0; i < 17; i++) b.add(tore(0.68, 0.062, i % 6 < 3 ? '#1b4f8f' : '#2b67b3', [0, 0.32 + i * 0.105, 0], [Math.PI / 2 + 0.03, 0, 0]));
@@ -298,6 +359,11 @@ function boite() {
   return g;
 }
 
+/* Où se cache le pixel de chaque monde, dans le repère de l'objet. */
+export const CACHETTES = {
+  dossier: [-1.05, 2.68, -0.3], chemise: [-1.05, 2.68, -0.3], etal: [0.6, 0.2, -0.95], calculatrice: [-0.55, 0.2, -0.85], carte: [-0.5, 0.2, -0.5],
+  chrono: [-0.72, 0.72, -0.4], bobine: [-0.5, 0.2, -1.15], scooter: [-1.2, 0.2, -0.85], cartable: [0.85, 2.05, -0.2], boite: [-0.1, 2.78, -0.3],
+};
 export const OBJETS = { dossier, chemise, etal, calculatrice, carte, chrono, bobine, scooter, cartable, boite };
 /* Deux ou trois notes par objet : [fréquence, départ, durée, forme]. */
 export const SONS = {
@@ -308,5 +374,8 @@ export const SONS = {
   bobine: [[520, 0, 0.5, 'sine'], [780, 0.12, 0.5, 'sine']],
   scooter: [[85, 0, 0.5, 'sawtooth'], [120, 0.35, 0.6, 'sawtooth'], [620, 0.05, 0.12, 'square']],
   cartable: [[240, 0, 0.08, 'triangle'], [620, 0.12, 0.2, 'triangle']],
+  masque: [[180, 0, 0.07, 'sawtooth'], [420, 0.05, 0.12, 'triangle']],
+  pixel: [[660, 0, 0.1, 'square'], [880, 0.08, 0.1, 'square'], [1320, 0.16, 0.25, 'square']],
+  complet: [[523, 0, 0.14, 'square'], [659, 0.13, 0.14, 'square'], [784, 0.26, 0.14, 'square'], [1047, 0.39, 0.5, 'square']],
   defaut: [[330, 0, 0.12, 'triangle'], [495, 0.1, 0.2, 'triangle']],
 };

@@ -19,7 +19,7 @@ Tout est dans `contenu.json`. Modifier ce fichier sur `main` régénère le site
 
 - `masquer` : dépôts publics à ne pas montrer.
 - Un projet sans dépôt public n'a pas de champ `depot`, mais une `date`.
-- `objet` : `etal`, `calculatrice`, `carte`, `chrono`, `bobine`, `scooter`, `cartable` ou `chemise` (dossier). Ils sont modelés dans `assets/objets.js`.
+- `objet` : `etal`, `calculatrice`, `carte`, `chrono`, `bobine`, `scooter`, `cartable` ou `chemise` (dossier). Ils sont modelés dans `assets/objets.js`, avec la cachette du pixel de chacun (`CACHETTES`).
 
 ## En local
 
