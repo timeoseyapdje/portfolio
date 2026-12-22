@@ -1,179 +1,180 @@
-// Assemble index.html à partir de contenu.json (écrit à la main) et data/depots.json (GitHub).
-import { readFile, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+// Écrit toutes les pages à partir de contenu.json (à la main) et data/depots.json (GitHub).
+import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
 const c = JSON.parse(await readFile('contenu.json', 'utf8'));
-const { depots } = JSON.parse(await readFile('data/depots.json', 'utf8'));
+const { depots, horsLigne = [] } = JSON.parse(await readFile('data/depots.json', 'utf8'));
 // Échappe le HTML et pose les espaces insécables du français.
 const h = (s = '') => String(s).replace(/ (?=[:;!?%»])/g, '\u00a0').replace(/[&<>"']/g, (x) => `&#${x.charCodeAt(0)};`);
-const version = async (f) => `/${f}?v=${createHash('sha1').update(await readFile(f)).digest('hex').slice(0, 8)}`;
-const [css, js] = await Promise.all([version('assets/style.css'), version('assets/app.js')]);
+const empreinte = createHash('sha1');
+for (const f of ['style.css', 'app.js', 'monde.js', 'objets.js']) empreinte.update(await readFile(`assets/${f}`));
+const v = empreinte.digest('hex').slice(0, 8);
 
-const COULEURS = ['#F29A8E', '#B9A5F0', '#F2B94E', '#8FD3EA', '#2FC46B'];
-const jour = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
-const date = (d) => `<time datetime="${h(d)}">${jour.format(new Date(d)).replace(/^1 /, '1er ')}</time>`;
-const clair = (hex) => {
-  const [r, v, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * v + 0.0722 * b > 0.2;
-};
+const COULEURS = ['#F29A8E', '#8FD3EA', '#D9C2F5', '#F5D76E'];
+const jour = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+const date = (d) => `<time datetime="${h(d)}">${jour.format(new Date(d))}</time>`;
 const court = (s = '', n = 220) => (s.length > n ? s.slice(0, s.lastIndexOf(' ', n)) + '…' : s);
+const slug = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-const projets = [];
-const autres = [];
-depots.forEach((d, i) => {
-  const f = c.projets.find((p) => p.depot === d.fiche);
-  const aChange = f?.identifiant && d.readmeTitre && !d.readmeTitre.toLowerCase().includes(f.identifiant.toLowerCase());
-  const base = { ...d, id: 'p-' + d.nom.toLowerCase().replace(/[^a-z0-9]+/g, '-') };
-  const image = d.capture && existsSync(d.capture.fichier) ? d.capture.fichier : undefined;
-  if (f && !aChange) {
-    projets.push({ ...base, image, titre: f.titre, resume: f.resume, details: f.details, couleur: f.couleur, stack: f.stack === 'auto' ? d.stack : f.stack });
-    return;
-  }
-  const texte = d.description || d.readmeTexte;
-  const titre = (d.readmeTitre || d.nom.replace(/[-_]+/g, ' ')).split(/\s[—–|:-]\s/)[0];
-  const p = { ...base, titre, resume: court(texte), couleur: f?.couleur || COULEURS[i % COULEURS.length], image: aChange && d.capture?.pousse !== d.pousse ? undefined : image };
-  if (texte && (d.site || f)) projets.push(p); else autres.push(p);
+/* ---------- Projets : fiches rédigées, puis nouveaux dépôts ---------- */
+const auto = (d, i) => ({
+  slug: slug(d.nom), titre: (d.readmeTitre || d.nom.replace(/[-_]+/g, ' ')).split(/\s[—–|:-]\s/)[0],
+  objet: 'chemise', geste: 'Touchez le dossier pour l\'ouvrir.', couleur: COULEURS[i % COULEURS.length],
+  resume: court(d.description || d.readmeTexte || `Un projet en ${d.stack.join(', ') || 'cours'}.`),
+  points: [], stack: d.stack, site: d.site, code: d.url, date: d.pousse,
 });
-
-/* Portrait du logo, une case par pixel. Les pupilles sont dessinées à part pour suivre le curseur. */
-const PORTRAIT = `....................
-....................
-.......#######......
-......#########.....
-.....###########....
-.....###########....
-.....###.....###....
-.....##.......##....
-.....###########....
-.....##..#.#..##....
-.....##..#.#..##....
-......####.####.....
-......#.......#.....
-.......#.....#......
-........#####.......
-........#...#.......
-.....####...####....
-...##############...
-..################..
-.##################.
-.##################.`.split('\n');
-const pixels = PORTRAIT.flatMap((l, y) => [...l.matchAll(/#+/g)].map((m) => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`)).join('');
-const portrait = `<svg class="portrait" viewBox="0 0 20 21" shape-rendering="crispEdges" role="img" aria-label="Portrait en pixels de Timéo, avec ses lunettes">
-<path fill="#fff" d="M0 0h20v21H0z"/><path d="${pixels}"/><g class="pupilles"><path d="M8 10h1v1h-1zM13 10h1v1h-1z"/></g><path class="paupieres" d="M7 9h2v2h-2zM12 9h2v2h-2z"/></svg>`;
-
-const feuilles = projets.filter((p) => p.image).slice(0, 4).map((p, i) => `
-      <a class="feuille" style="--i:${i}" href="#${p.id}"><img src="/${p.image}" width="1280" height="800" alt="Voir ${h(p.titre)}"></a>`).join('');
-
-const chemise = (p, i) => `
-    <span class="ancre" id="${p.id}"></span>
-    <article class="chemise${clair(p.couleur) ? '' : ' sombre'}" style="--c:${p.couleur};--i:${i};--n:${i % 6}">
-      <div class="onglet"><h3>${h(p.titre)}</h3></div>
-      <div class="corps">
-        <div class="texte">
-          <p class="resume">${h(p.resume)}</p>
-          ${p.details ? `<p>${h(p.details)}</p>` : ''}
-          <p class="stack"><span>Construit avec</span> ${h(p.stack.join(', '))}.</p>
-          <p class="modif">Dernière modification le ${date(p.pousse)}.</p>
-          <p class="liens">${p.site ? `<a class="bouton" href="${h(p.site)}" target="_blank" rel="noopener">Ouvrir ${h(p.titre)}</a>` : ''}<a href="${h(p.url)}" target="_blank" rel="noopener">Lire le code</a></p>
-        </div>
-        ${p.image ? `<img class="capture" src="/${p.image}" width="1280" height="800" loading="lazy" alt="Page d'accueil de ${h(p.titre)}">` : ''}
-      </div>
-    </article>`;
-
-const outils = new Map();
-for (const p of projets) for (const o of p.stack) outils.set(o, [...(outils.get(o) || []), p]);
-// Les outils qui servent exactement aux mêmes projets partagent une ligne.
-const groupes = new Map();
-for (const [o, ps] of outils) {
-  const cle = ps.map((p) => p.id).join();
-  groupes.set(cle, [[...(groupes.get(cle)?.[0] || []), o], ps]);
+const projets = [];
+for (const f of c.projets) {
+  if (!f.depot) { projets.push({ ...f }); continue; }
+  const d = depots.find((x) => x.fiche === f.depot);
+  if (!d) continue; // dépôt supprimé ou devenu privé
+  const aChange = f.identifiant && d.readmeTitre && !d.readmeTitre.toLowerCase().includes(f.identifiant.toLowerCase());
+  projets.push(aChange ? auto(d, 0) : { ...f, stack: f.stack === 'auto' ? d.stack : f.stack, code: d.url, date: d.pousse });
 }
-const lignes = [...groupes.values()].sort((a, b) => b[1].length - a[1].length).map(([os, ps]) => `
-        <li><strong>${h(os.join(', '))}</strong><span>${ps.map((p) => `<a href="#${p.id}" style="--c:${p.couleur}"${clair(p.couleur) ? '' : ' class="sombre"'}>${h(p.titre)}</a>`).join(' ')}</span></li>`).join('');
+depots.filter((d) => !d.fiche).forEach((d, i) => projets.push(auto(d, i)));
+for (const p of projets) if (horsLigne.includes(p.site)) delete p.site;
+projets.sort((a, b) => b.date.localeCompare(a.date));
 
-const dernier = projets[0];
-const description = `${c.nom}, ${c.metier.toLowerCase()} à ${c.ville}. ${c.accroche}`;
-const mots = c.nom.split(' ');
-const nomFamille = mots.pop();
+// Un titre long en un seul mot (AfriqueSchengen) peut se couper à sa majuscule.
+const ht = (t) => h(t).replace(/([a-zà-ÿ]{5,})([A-Z][a-zà-ÿ]{5,})/g, '$1<wbr>$2');
 
-await writeFile('index.html', `<!doctype html>
+/* ---------- Gabarit ---------- */
+const monde = JSON.stringify([
+  { objet: 'dossier', couleur: '#FFFFFF' },
+  ...projets.map((p) => ({ objet: p.objet, couleur: p.couleur, slug: p.slug, titre: p.titre })),
+  { objet: 'boite', couleur: '#FFD9A8' },
+]).replace(/</g, '\\u003c');
+
+const pages = [];
+const page = async (fichier, { titre, description, vue, arret = 0, corps, couleur = '#FFFFFF', indexer = true }) => {
+  const chemin = fichier === 'index.html' ? '/' : '/' + fichier.replace(/\.html$/, '');
+  if (indexer) pages.push(chemin);
+  const lien = (href, texte) => `<a href="${href}"${chemin === href || (href === '/projets' && chemin.startsWith('/projets/')) ? ' aria-current="page"' : ''}>${texte}</a>`;
+  await writeFile(fichier, `<!doctype html>
 <!-- Fichier généré par scripts/build.mjs : modifier contenu.json, pas cette page. -->
-<html lang="fr">
+<html lang="fr" style="--fond:${couleur}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${h(c.nom)}, ${h(c.metier.toLowerCase())}</title>
+<title>${h(titre)}</title>
 <meta name="description" content="${h(description)}">
-<meta name="theme-color" content="#ffffff">
-<link rel="canonical" href="${h(c.siteUrl)}/">
+<meta name="theme-color" content="${couleur}">
+${indexer ? `<link rel="canonical" href="${h(c.siteUrl + chemin)}">` : '<meta name="robots" content="noindex">'}
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:title" content="${h(c.nom)}, ${h(c.metier.toLowerCase())}">
-<meta property="og:description" content="${h(c.accroche)}">
-<meta property="og:url" content="${h(c.siteUrl)}/">
+<meta property="og:title" content="${h(titre)}">
+<meta property="og:description" content="${h(description)}">
 <meta property="og:image" content="${h(c.siteUrl)}/favicon.jpg">
 <link rel="icon" href="/favicon.jpg" type="image/jpeg">
 <link rel="preload" href="/assets/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${css}">
-<script src="${js}" defer></script>
+<link rel="stylesheet" href="/assets/style.css?v=${v}">
+<script type="importmap">{"imports":{"three":"/assets/vendor/three.module.min.js","#objets":"/assets/objets.js?v=${v}","#monde":"/assets/monde.js?v=${v}"}}</script>
+<script type="application/json" id="donnees">${monde}</script>
+<script type="module" src="/assets/app.js?v=${v}"></script>
 </head>
 <body>
-<a class="evitement" href="#projets">Aller aux projets</a>
-<header class="accueil">
-  <nav aria-label="Navigation principale">
-    <a href="#projets">Projets</a><a href="#outils">Outils</a><a href="#apropos">À propos</a><a href="#contact">Contact</a>
-  </nav>
-  <div class="feuilles">${feuilles}
-  </div>
-  <div class="dossier">
-    <div class="face">
-      <div class="identite">
-        <h1><span>${h(mots.join(' '))}</span> <span>${h(nomFamille)}</span></h1>
-        <p class="metier">${h(c.metier)}, ${h(c.ville)}. ${h(c.disponibilite)}.</p>
-        <p>${h(c.accroche)}</p>
-        <p class="liens"><a class="bouton" href="#projets">Voir les ${projets.length} projets</a><a href="mailto:${h(c.email)}">M'écrire</a></p>
-        <p class="modif">Dernier travail publié : <a href="#${dernier.id}">${h(dernier.titre)}</a>, le ${date(dernier.pousse)}.</p>
-      </div>
-      <div class="photo">${portrait}<span aria-hidden="true">CODE</span></div>
-    </div>
-  </div>
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<header class="barre">
+  <a class="marque" href="/">Timéo Seyapdje</a>
+  <nav aria-label="Navigation principale">${lien('/projets', 'Projets')}${lien('/a-propos', 'À propos')}${lien('/contact', 'Contact')}</nav>
 </header>
-
-<main>
-  <section class="projets" id="projets" aria-labelledby="t-projets">
-    <div class="intro"><h2 id="t-projets">Projets</h2><p>Le plus récemment modifié est devant.</p></div>
-    <div class="classeur">${projets.map(chemise).join('')}
-    </div>
-  </section>
-${autres.length ? `
-  <section class="autres" aria-labelledby="t-autres">
-    <h2 id="t-autres">Aussi sur GitHub</h2>
-    <ul>${autres.map((p) => `
-      <li><a href="${h(p.url)}" target="_blank" rel="noopener">${h(p.titre)}</a> <span>${h(p.resume || p.stack.join(', '))}</span></li>`).join('')}
-    </ul>
-  </section>
-` : ''}
-  <section class="outils" id="outils" aria-labelledby="t-outils">
-    <div class="intro"><h2 id="t-outils">Outils</h2><p>Chaque outil, et le projet où il tourne.</p></div>
-    <ul>${lignes}
-    </ul>
-  </section>
-
-  <section class="apropos" id="apropos" aria-labelledby="t-apropos">
-    <h2 id="t-apropos">À propos</h2>
-    <div>${c.apropos.map((p) => `<p>${h(p)}</p>`).join('')}</div>
-  </section>
+<canvas id="scene" aria-hidden="true"></canvas>
+<main id="contenu" tabindex="-1" data-vue="${vue}" data-arret="${arret}">
+${corps}
 </main>
-
-<footer class="dossier contact" id="contact">
-  <div class="face">
-    <h2>Un projet, une mission, une question&nbsp;?</h2>
-    <p class="liens"><a class="courriel" href="mailto:${h(c.email)}">${h(c.email)}</a><button type="button" class="bouton" data-copier="${h(c.email)}" hidden>Copier l'adresse</button><a href="https://github.com/${h(c.utilisateur)}" target="_blank" rel="noopener">GitHub</a></p>
-    <p class="visuellement-cache" role="status" id="etat"></p>
-  </div>
-</footer>
+<button type="button" class="son" id="son" aria-pressed="false" hidden>Activer le son</button>
 </body>
 </html>
 `);
-console.log(`index.html : ${projets.length} projets, ${autres.length} autres dépôts`);
+};
+
+const liens = (p) => `<p class="liens">${p.site ? `<a class="bouton" href="${h(p.site)}" target="_blank" rel="noopener">Ouvrir le site</a>` : ''}${p.code ? `<a href="${h(p.code)}" target="_blank" rel="noopener">Lire le code</a>` : ''}</p>`;
+const signature = `${c.nom}, ${c.metier.toLowerCase()} à ${c.ville}`;
+const base = c.nom.split(' ')[0] + ' ' + c.nom.split(' ').at(-1);
+
+/* ---------- Accueil : la promenade ---------- */
+await page('index.html', {
+  titre: signature, description: `${signature}. ${c.disponibilite}. Une promenade en 3D parmi ses projets.`, vue: 'promenade',
+  corps: `<section class="arret depart">
+  <div class="cadre">
+    <h1 class="geant">${h(base)}</h1>
+    <div class="texte">
+      <p class="fort">${h(c.metier)} à ${h(c.ville)}. ${h(c.disponibilite)}.</p>
+      <p>${h(c.accroche)}</p>
+      <p class="liens"><a class="bouton" href="#arret-1" data-avancer>Commencer la visite</a><a href="/projets">Voir la liste</a></p>
+    </div>
+  </div>
+</section>
+${projets.map((p, i) => `<section class="arret" id="arret-${i + 1}" style="--c:${p.couleur}">
+  <div class="cadre">
+    <h2 class="geant">${ht(p.titre)}</h2>
+    <div class="texte">
+      <p class="fort">${h(p.resume)}</p>
+      <p class="liens"><a class="bouton" href="/projets/${p.slug}">Découvrir ${h(p.titre)}</a></p>
+    </div>
+  </div>
+</section>`).join('\n')}
+<section class="arret">
+  <div class="cadre">
+    <h2 class="geant">Et le vôtre&nbsp;?</h2>
+    <div class="texte">
+      <p class="fort">La visite s'arrête ici. Le prochain projet peut commencer par un message.</p>
+      <p class="liens"><a class="bouton" href="mailto:${h(c.email)}">M'écrire</a><a href="/a-propos">Mieux me connaître</a></p>
+    </div>
+  </div>
+</section>`,
+});
+
+/* ---------- Une page par projet ---------- */
+await rm('projets', { recursive: true, force: true });
+await mkdir('projets', { recursive: true });
+for (const [i, p] of projets.entries()) {
+  const suivant = projets[(i + 1) % projets.length];
+  await page(`projets/${p.slug}.html`, {
+    titre: `${p.titre}, un projet de ${base}`, description: p.resume, vue: 'projet', arret: i + 1, couleur: p.couleur,
+    corps: `<section class="ouverture">
+  <h1 class="geant">${ht(p.titre)}</h1>
+  <div class="texte">
+    <p class="fort">${h(p.resume)}</p>
+    ${liens(p)}
+    <p class="geste">${h(p.geste)} Faites glisser pour tourner autour.</p>
+  </div>
+</section>
+${(p.points || []).map(([t, x]) => `<section class="point"><div class="texte"><h2>${h(t)}</h2><p>${h(x)}</p></div></section>`).join('\n')}
+<section class="point fiche"><div class="texte">
+  <h2>Construit avec</h2>
+  <p class="fort">${h(p.stack.join(', '))}</p>
+  ${p.note ? `<p>${h(p.note)}</p>` : ''}
+  <p>Dernière modification : ${date(p.date)}.</p>
+  ${liens(p)}
+</div></section>
+<section class="suite" style="--c:${suivant.couleur}"><a href="/projets/${suivant.slug}"><span>Continuer la promenade</span> <strong class="geant">${ht(suivant.titre)}</strong></a></section>`,
+  });
+}
+
+/* ---------- Plan, à propos, contact, 404 ---------- */
+await page('projets.html', {
+  titre: `Les projets de ${base}`, description: `La liste des ${projets.length} projets de ${c.nom}.`, vue: 'plan',
+  corps: `<section class="plan"><h1>Projets</h1>
+<ul>${projets.map((p, i) => `<li><a href="/projets/${p.slug}" data-objet="${i + 1}" style="--c:${p.couleur}"><strong>${h(p.titre)}</strong><span>${h(p.resume)}</span></a></li>`).join('')}</ul></section>`,
+});
+await page('a-propos.html', {
+  titre: `À propos de ${base}`, description: signature, vue: 'apropos',
+  corps: `<section class="ouverture"><h1 class="geant">Bonjour</h1><div class="texte"><p class="fort">Je suis ${h(c.nom)}, ${h(c.metier.toLowerCase())} à ${h(c.ville)}.</p></div></section>
+${c.apropos.map((p) => `<section class="point"><div class="texte"><p class="fort">${h(p)}</p></div></section>`).join('\n')}
+<section class="point"><div class="texte"><h2>Mes outils</h2><p>${h([...new Set(projets.flatMap((p) => p.stack))].join(', '))}.</p><p class="liens"><a class="bouton" href="/contact">Me contacter</a><a href="/projets">Voir les projets</a></p></div></section>`,
+});
+await page('contact.html', {
+  titre: `Contacter ${base}`, description: `Écrire à ${c.nom}.`, vue: 'contact', arret: projets.length + 1, couleur: '#FFD9A8',
+  corps: `<section class="ouverture"><h1 class="geant">Écrivez-moi</h1><div class="texte">
+<p class="fort">Une mission, un projet, une question : je lis tous mes messages.</p>
+<p><a class="courriel" href="mailto:${h(c.email)}">${h(c.email)}</a></p>
+<p class="liens"><button type="button" class="bouton" data-copier="${h(c.email)}" hidden>Copier l'adresse</button><a href="https://github.com/${h(c.utilisateur)}" target="_blank" rel="noopener">GitHub</a></p>
+<p class="visuellement-cache" role="status" id="etat"></p></div></section>`,
+});
+await page('404.html', {
+  titre: 'Page introuvable', description: 'Cette page n\'existe pas.', vue: 'perdu', indexer: false,
+  corps: `<section class="ouverture"><h1 class="geant">Perdu&nbsp;?</h1><div class="texte"><p class="fort">Il n'y a rien à cette adresse. Moi aussi, je cherche.</p><p class="liens"><a class="bouton" href="/">Reprendre la promenade</a><a href="/projets">Voir les projets</a></p></div></section>`,
+});
+await writeFile('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${c.siteUrl}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
+console.log(`${pages.length} pages, ${projets.length} projets : ${projets.map((p) => p.titre).join(', ')}`);

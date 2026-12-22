@@ -15,12 +15,7 @@
         "Stripe",
         "Supabase",
         "Claude API"
-      ],
-      "site": "https://www.akwaone.ca",
-      "capture": {
-        "fichier": "assets/captures/cheznous.jpg",
-        "pousse": "2026-12-20T03:44:13Z"
-      }
+      ]
     },
     {
       "nom": "SaaS_PME",
@@ -38,12 +33,7 @@
         "Stripe",
         "Claude API",
         "NextAuth.js"
-      ],
-      "site": "https://nkapcontrol.com",
-      "capture": {
-        "fichier": "assets/captures/saas_pme.jpg",
-        "pousse": "2026-12-12T08:04:36Z"
-      }
+      ]
     },
     {
       "nom": "price-tracker",
@@ -56,44 +46,7 @@
         "JavaScript",
         "CSS",
         "HTML"
-      ],
-      "site": "https://price-tracker-sand.vercel.app",
-      "capture": {
-        "fichier": "assets/captures/price-tracker.jpg",
-        "pousse": "2026-09-06T16:39:25Z"
-      }
-    },
-    {
-      "nom": "geneva-hotel",
-      "fiche": "geneva-hotel",
-      "url": "https://github.com/timeoseyapdje/geneva-hotel",
-      "pousse": "2026-05-30T13:16:46Z",
-      "stack": [
-        "HTML",
-        "CSS",
-        "JavaScript"
-      ],
-      "site": "https://geneva-hotel.vercel.app",
-      "capture": {
-        "fichier": "assets/captures/geneva-hotel.jpg",
-        "pousse": "2026-05-30T13:16:46Z"
-      }
-    },
-    {
-      "nom": "sylver-screen-cinema",
-      "fiche": "sylver-screen-cinema",
-      "url": "https://github.com/timeoseyapdje/sylver-screen-cinema",
-      "pousse": "2026-05-23T13:04:02Z",
-      "readmeTitre": "🎬 Sylver Screen Cinema — Site Web Complet",
-      "readmeTexte": "Site web professionnel pour le cinéma Sylver Screen situé au Douala Grand Mall, Cameroun.",
-      "stack": [
-        "Express",
-        "PostgreSQL"
-      ],
-      "capture": {
-        "fichier": "assets/captures/sylver-screen-cinema.jpg",
-        "pousse": "2026-05-23T13:04:02Z"
-      }
+      ]
     },
     {
       "nom": "Colco",
@@ -106,12 +59,8 @@
         "CSS",
         "Hack",
         "JavaScript"
-      ],
-      "site": "https://colco.page.gd",
-      "capture": {
-        "fichier": "assets/captures/colco.jpg",
-        "pousse": "2025-09-10T16:25:16Z"
-      }
+      ]
     }
-  ]
+  ],
+  "horsLigne": []
 }

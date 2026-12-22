@@ -5,7 +5,7 @@ on:
     - cron: '23 4 * * *'
   workflow_dispatch:
   push:
-    paths: [contenu.json, 'scripts/**', 'assets/*.css', 'assets/*.js', .github/workflows/mise-a-jour.yml]
+    paths: [contenu.json, 'scripts/**', 'assets/**', .github/workflows/mise-a-jour.yml]
 
 permissions:
   contents: write
@@ -26,12 +26,10 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/sync.mjs
-      - run: npm install --no-save --no-package-lock playwright-core@1.56.1
-      - run: node scripts/captures.mjs
       - run: node scripts/build.mjs
       - name: Publier s'il y a du nouveau
         run: |
-          git add index.html data assets/captures
+          git add -A '*.html' data sitemap.xml
           git diff --cached --quiet && { echo "Rien de nouveau"; exit 0; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

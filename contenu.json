@@ -2,74 +2,134 @@
   "utilisateur": "timeoseyapdje",
   "nom": "Timéo Dave Seyapdje",
   "metier": "Développeur full-stack",
-  "ville": "Douala, Cameroun",
+  "ville": "Strasbourg",
   "email": "seyapdjetimeo@gmail.com",
   "siteUrl": "https://portfolio-virid-iota-gz0k4pwsm2.vercel.app",
-  "accroche": "Je construis des applications web complètes, de la base de données à l'écran : un logiciel de gestion pour les PME camerounaises, une marketplace, la billetterie d'un cinéma.",
+  "accroche": "Suivez-moi, je vous fais visiter. Chaque arrêt est un projet que j'ai construit.",
   "disponibilite": "Disponible en freelance",
   "apropos": [
+    "Je construis des applications web complètes : modèle de données, comptes et rôles, paiements, interface, mise en ligne.",
     "Mes projets partent d'un usage précis. Nkap Control calcule la TVA camerounaise à 19,25 % et encaisse par MTN Money et Orange Money, parce que c'est ainsi que les entreprises paient à Douala.",
-    "Je prends en charge l'ensemble : modèle de données, authentification et rôles, paiements, interface, mise en ligne. Le code des projets présentés ici est public : vous pouvez juger sur pièces."
+    "Je vis maintenant à Strasbourg. Je continue le web, et je descends aussi d'un étage, vers l'électronique : microcontrôleurs, bus de communication, protocoles."
   ],
-  "masquer": [],
+  "masquer": ["sylver-screen-cinema", "geneva-hotel"],
   "projets": [
     {
       "depot": "ChezNous",
       "identifiant": "AkwaOne",
+      "slug": "akwaone",
       "titre": "AkwaOne",
-      "resume": "Boutique en ligne et marketplace multiculturelle pour quatre villes du Nouveau-Brunswick.",
-      "details": "Panier, commandes et suivi, messagerie entre acheteurs et vendeurs, espace vendeur avec abonnements, connexion par passkey. Malik, l'assistant du service client, répond en français et en anglais avec Claude. Version démo : boutiques fictives et paiements Stripe en mode test.",
-      "stack": ["JavaScript", "Tailwind CSS", "Supabase", "Stripe", "Claude API", "Vercel"],
-      "site": "https://www.akwaone.ca",
+      "objet": "etal",
+      "geste": "Touchez l'étal pour lancer les oranges.",
       "couleur": "#F2B94E",
-      "stockage": { "akwaone_cookie_consent": "essential" }
+      "resume": "Une boutique et une marketplace multiculturelle pour quatre villes du Nouveau-Brunswick.",
+      "points": [
+        ["Deux commerces en un", "La boutique vend les produits d'AkwaOne. La marketplace accueille des vendeurs indépendants : épicerie, mode, beauté, artisanat, cuisine maison et services."],
+        ["De la commande à la livraison", "Panier, suivi des commandes, messagerie entre acheteurs et vendeurs, espace vendeur avec abonnements, connexion par passkey."],
+        ["Malik répond aux clients", "L'assistant du service client utilise Claude. Il parle français et anglais, et passe la main à l'équipe pour les litiges et les paiements."]
+      ],
+      "note": "Version démo : boutiques fictives et paiements Stripe en mode test.",
+      "stack": ["JavaScript", "Tailwind CSS", "Supabase", "Stripe", "Claude API", "Vercel"],
+      "site": "https://www.akwaone.ca"
     },
     {
       "depot": "SaaS_PME",
       "identifiant": "Nkap",
+      "slug": "nkap-control",
       "titre": "Nkap Control",
-      "resume": "Logiciel de gestion pour les PME camerounaises : factures, trésorerie, stocks et rapports OHADA.",
-      "details": "Devis convertis en factures en un clic, liens de paiement Mobile Money, permissions par poste et par module, export PDF et Excel. L'assistant Nkap AI répond aux questions sur les chiffres de l'entreprise. Trois formules, dont une gratuite.",
+      "objet": "calculatrice",
+      "geste": "Touchez la calculatrice pour sortir un ticket.",
+      "couleur": "#4FD085",
+      "resume": "Le logiciel de gestion des PME camerounaises : factures, trésorerie, stocks et rapports OHADA.",
+      "points": [
+        ["Du devis au paiement", "Un devis accepté devient une facture en un clic, avec la TVA à 19,25 %. Le client reçoit un lien et paie par MTN Money ou Orange Money."],
+        ["Chacun ses droits", "L'entreprise crée ses postes et choisit, module par module, ce que chacun peut voir ou modifier."],
+        ["Une question sur les chiffres ?", "Nkap AI analyse les données de l'entreprise et répond en français, avec Claude."]
+      ],
       "stack": "auto",
-      "site": "https://nkapcontrol.com",
-      "couleur": "#2FC46B"
+      "site": "https://nkapcontrol.com"
+    },
+    {
+      "slug": "station-rs485",
+      "titre": "Station RS485",
+      "objet": "carte",
+      "geste": "Touchez la carte pour envoyer une trame.",
+      "couleur": "#B9A5F0",
+      "date": "2026-11-09",
+      "resume": "Une station de communication entre microcontrôleurs, du câble jusqu'au protocole.",
+      "points": [
+        ["Le matériel", "Un ESP32 et un émetteur-récepteur MAX485, reliés aux autres stations par un bus RS485."],
+        ["Le signal", "Les bits circulent en codage Manchester : l'horloge voyage avec les données, sur la même ligne."],
+        ["Le langage", "Un format de datagramme défini pour le projet permet aux stations d'échanger leurs données."]
+      ],
+      "note": "Projet réalisé en équipe.",
+      "stack": ["ESP32", "MAX485", "RS485", "Codage Manchester"]
     },
     {
       "depot": "price-tracker",
       "identifiant": "TOEIC",
+      "slug": "toeic-master",
       "titre": "TOEIC Master",
-      "resume": "Entraînement chronométré au TOEIC, avec 66 questions originales et une cible : 990.",
-      "details": "Chaque réponse est corrigée et expliquée sur le moment. L'application repère les catégories les plus faibles et propose une session ciblée dessus. Tout reste dans le navigateur, sans compte ni serveur.",
+      "objet": "chrono",
+      "geste": "Touchez le chronomètre pour le lancer.",
+      "couleur": "#8FB0FF",
+      "resume": "Un entraînement au TOEIC contre la montre, avec 990 points en ligne de mire.",
+      "points": [
+        ["66 questions originales", "Grammaire, textes à trous et compréhension écrite, tirées au hasard sans répétition immédiate."],
+        ["Comprendre tout de suite", "Chaque réponse est corrigée sur le moment, avec une courte explication."],
+        ["Travailler ses points faibles", "L'application repère les catégories les moins réussies et propose une session dessus. Tout reste dans le navigateur, sans compte."]
+      ],
       "stack": ["HTML", "CSS", "JavaScript"],
-      "site": "https://price-tracker-sand.vercel.app",
-      "couleur": "#2F5FDB"
+      "site": "https://price-tracker-sand.vercel.app"
     },
     {
-      "depot": "geneva-hotel",
-      "titre": "Geneva Hôtel Douala",
-      "resume": "Site vitrine d'un hôtel de Douala, à douze minutes de l'aéroport.",
-      "details": "Neuf pages en français et en anglais : chambres, restaurant, événements, actualités, FAQ et contact. Un clic ouvre la conversation WhatsApp avec la réception.",
+      "slug": "afriqueschengen",
+      "titre": "AfriqueSchengen",
+      "objet": "bobine",
+      "geste": "Touchez la bobine pour tirer le fil.",
+      "couleur": "#F0935A",
+      "date": "2026-08-08",
+      "resume": "Le site d'un atelier de couture sur mesure à Yaoundé.",
+      "points": [
+        ["Un atelier et son savoir-faire", "Robes, tenues traditionnelles et ensembles de cérémonie, taillés dans le pagne, le wax ou la dentelle choisis par le client."],
+        ["Voir avant de commander", "La galerie montre les créations portées, dont tout un cortège de mariage à Strasbourg."],
+        ["Prendre rendez-vous", "Le client écrit à l'atelier sur WhatsApp. Pendant le chargement, une aiguille s'enfile."]
+      ],
       "stack": ["HTML", "CSS", "JavaScript"],
-      "site": "https://geneva-hotel.vercel.app",
-      "couleur": "#8FD3EA"
+      "site": "https://afrischen.vercel.app"
     },
     {
-      "depot": "sylver-screen-cinema",
-      "identifiant": "Sylver",
-      "titre": "Sylver Screen Cinema",
-      "resume": "Site et billetterie du cinéma Sylver Screen, au Douala Grand Mall.",
-      "details": "Le spectateur choisit sa place sur le plan de la salle, reçoit sa confirmation par email et peut annuler jusqu'à 25 minutes avant la séance. Côté équipe : films, séances, tarifs et réservations dans un même panneau.",
-      "stack": ["Node.js", "Express", "PostgreSQL", "JavaScript"],
-      "couleur": "#C9CDD2"
+      "slug": "shoplink",
+      "titre": "ShopLink",
+      "objet": "scooter",
+      "geste": "Touchez le scooter pour partir en livraison.",
+      "couleur": "#FF9DB5",
+      "date": "2026-05-15",
+      "resume": "Une marketplace de Douala : plusieurs vendeurs, une seule livraison.",
+      "points": [
+        ["Un panier, plusieurs boutiques", "Le client compose sa commande chez différents vendeurs et reçoit tout en une fois."],
+        ["Un espace pour les partenaires", "Chaque vendeur gère ses produits et suit ses commandes."],
+        ["Une vue d'ensemble", "L'administration réunit clients, fournisseurs, commandes et statistiques."]
+      ],
+      "note": "Interface réalisée en équipe, avec des données de démonstration.",
+      "stack": ["React", "TypeScript", "TanStack Start", "Tailwind CSS"],
+      "code": "https://github.com/tchomgomotcheuye/ShopLink-Front"
     },
     {
       "depot": "Colco",
+      "slug": "colco",
       "titre": "Colco",
-      "resume": "Site du Collège La Conquête : formations, actualités et espace élève.",
-      "details": "Les élèves se connectent avec leur matricule pour retrouver leur compte et les nouvelles du collège.",
-      "stack": ["PHP", "MySQL", "JavaScript"],
-      "site": "https://colco.page.gd",
-      "couleur": "#D98B57"
+      "objet": "cartable",
+      "geste": "Touchez le cartable pour l'ouvrir.",
+      "couleur": "#C3E86B",
+      "resume": "Le site du Collège La Conquête, à Douala, réalisé en équipe avec d'autres élèves.",
+      "points": [
+        ["Présenter le collège", "Formations, inscriptions, clubs et événements."],
+        ["Donner les nouvelles", "Colco News suit la vie du collège au fil de l'année."],
+        ["Un compte par élève", "Chacun se connecte avec son matricule."]
+      ],
+      "stack": ["PHP", "MySQL", "JavaScript", "Figma"],
+      "site": "https://colco.page.gd"
     }
   ]
 }

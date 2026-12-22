@@ -1,13 +1,15 @@
 # Direction
 
-**Idée centrale.** Le logo de Timéo est un dossier noir avec son portrait en pixels. Le site est ce dossier, ouvert : les projets en sortent, puis s'empilent comme des chemises dans un classeur.
+**Idée centrale.** On se promène dans le portfolio. Le Timéo en pixels du logo marche d'un projet à l'autre, et chaque projet est un objet posé dans son propre monde de couleur.
 
-**Élément signature.** Le grand dossier d'accueil. Les captures des projets en dépassent, et le portrait suit le curseur des yeux.
+**Élément signature.** Le personnage. Il accompagne chaque page, salue, marche quand on avance et suit le curseur des yeux.
 
-**Palette.** Noir du logo `#0B0B0C`, blanc `#FFFFFF`. Chaque projet apporte sa couleur, prise dans son propre site (champ `couleur`). Aucune autre couleur d'accent.
+**Le monde.** Une boucle en 3D (Three.js) : le dossier CODE, les projets, puis la boîte aux lettres. Les pages ne le quittent jamais. Changer de page, c'est déplacer la caméra : devant un objet, autour de lui, ou au-dessus de toute la boucle pour la liste des projets.
 
-**Typographie.** Anybody, très large et très grasse, pour les titres : ses formes carrées répondent aux pixels du portrait. Hanken Grotesk pour le texte.
+**Objets, pas captures.** Un étal pour AkwaOne, une calculatrice pour Nkap Control, une carte ESP32 pour la station RS485, un chronomètre pour TOEIC Master, une bobine pour AfriqueSchengen, un scooter pour ShopLink, un cartable pour Colco. Chacun réagit quand on le touche.
 
-**Structure.** Dossier d'accueil, projets (le plus récemment modifié devant), autres dépôts s'il y en a, outils et projets où ils servent, à propos, contact.
+**Palette.** Encre `#111113`, blanc au départ, puis une couleur claire par projet (champ `couleur`). Le texte reste toujours en encre.
 
-**Mouvement.** Un seul moment : les feuilles sortent du dossier à l'arrivée. Ensuite, seulement des réponses au visiteur. Tout s'arrête avec `prefers-reduced-motion`.
+**Typographie.** Anybody, très large et très grasse, passe derrière les objets comme sur une affiche. Hanken Grotesk pour le texte.
+
+**Garde-fous.** Défilement natif, jamais détourné. Toutes les pages se lisent sans 3D et sans JavaScript. `prefers-reduced-motion` coupe la marche et les rotations. Le son est coupé par défaut.
