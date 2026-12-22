@@ -24,7 +24,7 @@ export function creerMonde(canvas, arrets, { calme, surClic, surPixel }) {
     const disque = new THREE.Mesh(new THREE.CircleGeometry(2.3, 64), new THREE.MeshBasicMaterial({ color: a.couleur, transparent: true, opacity: 0 })); disque.rotation.x = -Math.PI / 2; disque.position.y = 0.002; g.add(disque); g.userData.disque = disque;
     scene.add(g); return g;
   });
-  const timeo = personnage(); timeo.scale.setScalar(0.86); scene.add(timeo);
+  const timeo = personnage(); timeo.scale.setScalar(0.88); scene.add(timeo);
 
   /* Un pixel perdu par monde : on le ramasse, il rejoint la couronne du personnage. */
   const matPixel = new THREE.MeshStandardMaterial({ color: PIXEL, emissive: PIXEL, emissiveIntensity: 0.35, roughness: 0.5 }); const zone = new THREE.MeshBasicMaterial({ visible: false });
@@ -83,16 +83,16 @@ export function creerMonde(canvas, arrets, { calme, surClic, surPixel }) {
     depuis += dt; let d = but - thPerso; if (Math.abs(d) > Math.PI) d -= TAU * Math.round(d / TAU); thPerso += d * k(vise.plan ? 1.2 : 3.4);
     elan += ((!calme && !vise.plan && Math.abs(d) > PAS * 0.45 ? 1 : 0) - elan) * k(5);
     const vit = dt ? (thPerso - avant) / dt : 0; const force = calme ? 0 : Math.min(1, Math.abs(vit) * 6); phase += dt * (4 + Math.min(9, Math.abs(vit) * 26));
-    const pendu = vue === 'perdu'; timeo.position.set(RC * Math.cos(thPerso), pendu ? 2.75 + (calme ? 0 : Math.sin(temps * 1.3) * 0.08) : elan * 1.25, RC * Math.sin(thPerso)); timeo.rotation.z = pendu ? Math.PI : 0;
+    const pendu = vue === 'perdu'; timeo.position.set(RC * Math.cos(thPerso), pendu ? 2.95 + (calme ? 0 : Math.sin(temps * 1.3) * 0.08) : elan * 1.25, RC * Math.sin(thPerso)); timeo.rotation.z = pendu ? Math.PI : 0;
     const versCam = Math.atan2(cam.position.x - timeo.position.x, cam.position.z - timeo.position.z); const versAvant = Math.atan2(-Math.sin(thPerso) * Math.sign(vit || 1), Math.cos(thPerso) * Math.sign(vit || 1));
     let but2 = force > 0.25 ? versAvant : versCam - (vise.plan || vue === 'apropos' ? 0 : 0.35); let dr = but2 - timeo.rotation.y; dr -= TAU * Math.round(dr / TAU); timeo.rotation.y += dr * k(9);
     const veutSaluer = !calme && force < 0.15 && ((vue === 'promenade' && prog < 0.12) || (vue === 'apropos' && depuis < 4) || vue === 'contact') ? 1 : 0; salut += (Math.max(veutSaluer, elan > 0.15 || vol ? 1 : 0) - salut) * k(elan > 0.15 || vol ? 14 : 6);
     // à l'arrêt, il retire son masque puis ouvre son ordinateur
     repos = force > 0.25 || elan > 0.1 || vol ? 0 : repos + dt; const veutCoder = !pendu && !vol && (vue === 'apropos' || vue === 'projet') && (calme || (repos > 3 && depuis > 4)) ? 1 : 0; code += (veutCoder - code) * k(5);
     const veutMasque = garde || pendu || (!calme && repos < 1.4) ? 1 : 0; masque = calme ? veutMasque : THREE.MathUtils.clamp(masque + Math.sign(veutMasque - masque) * dt * 2.6, 0, 1); timeo.userData.masquer(masque);
-    timeo.userData.marcher(temps, phase, force, regard, salut, code, elan);
+    timeo.userData.marcher(temps, phase, force, regard, salut, code, elan, pendu);
     matFil.color.set(fond.r + fond.g + fond.b > 2.7 ? '#55555f' : '#ffffff'); fil.visible = false;
-    if (pendu) { A.set(timeo.position.x, timeo.position.y - 0.05, timeo.position.z); B.copy(A).setY(12); tendre(); }
+    if (pendu) { A.set(timeo.position.x, timeo.position.y - 0.72, timeo.position.z); B.copy(A).setY(12); tendre(); }
     else if (vol || elan > 0.12) {
       timeo.updateMatrixWorld(true); timeo.userData.main.getWorldPosition(A);
       if (vol) B.copy(vol.p.position); else B.set(A.x - Math.sin(thPerso) * Math.sign(vit) * 2.6, 11, A.z + Math.cos(thPerso) * Math.sign(vit) * 2.6);
@@ -100,7 +100,7 @@ export function creerMonde(canvas, arrets, { calme, surClic, surPixel }) {
     }
     if (vol) {
       vol.u = Math.min(1, vol.u + dt / 0.9); const e = Math.max(0, (vol.u - 0.25) / 0.75) ** 2; // la toile part, puis tire le pixel
-      vol.p.position.lerpVectors(vol.de, V.set(timeo.position.x, 1.95, timeo.position.z), e); vol.p.position.y += Math.sin(e * Math.PI) * 0.9; vol.p.rotation.y += dt * 14; vol.p.scale.setScalar(1 - e * 0.45); if (vol.u === 1) arriver();
+      vol.p.position.lerpVectors(vol.de, V.set(timeo.position.x, 2.05, timeo.position.z), e); vol.p.position.y += Math.sin(e * Math.PI) * 0.9; vol.p.rotation.y += dt * 14; vol.p.scale.setScalar(1 - e * 0.45); if (vol.u === 1) arriver();
     }
     if (joie > 0) {
       joie = Math.max(0, joie - dt); const a = 3.2 - joie; timeo.position.y += Math.abs(Math.sin(a * 6)) * 0.35 * Math.min(1, joie); confettis.visible = joie > 0;

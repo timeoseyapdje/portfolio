@@ -25,6 +25,23 @@ const boule = (r, m, pos) => pose(new THREE.SphereGeometry(r, 28, 20), m, pos);
 const tore = (R, r, m, pos, rot, arc = Math.PI * 2) => pose(new THREE.TorusGeometry(R, r, 16, 56, arc), m, pos, rot);
 const tube = (pts, r, m) => pose(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 90, r, 12), m);
 const groupe = (...e) => { const g = new THREE.Group(); if (e.length) g.add(...e); return g; };
+/* Fusionne les pièces fixes d'un groupe, par matière : beaucoup moins d'appels de dessin. */
+const souder = (g, ...mobiles) => {
+  const lots = new Map(); const prendre = (o, M) => {
+    for (const e of [...o.children]) {
+      if (mobiles.includes(e) || e.isInstancedMesh) continue;
+      e.updateMatrix(); const m = M.clone().multiply(e.matrix); prendre(e, m); if (!e.isMesh) { if (!e.children.length) o.remove(e); continue; }
+      const geo = e.geometry.index ? e.geometry.toNonIndexed() : e.geometry.clone(); geo.applyMatrix4(m); if (!lots.has(e.material)) lots.set(e.material, []); lots.get(e.material).push(geo); o.remove(e);
+    }
+  };
+  prendre(g, new THREE.Matrix4());
+  for (const [m, geos] of lots) {
+    const geo = new THREE.BufferGeometry();
+    for (const [n, t] of [['position', 3], ['normal', 3], ['uv', 2]]) { const v = new Float32Array(geos.reduce((s, x) => s + x.attributes.position.count * t, 0)); let d = 0; for (const x of geos) { v.set(x.attributes[n].array, d); d += x.attributes.position.count * t; } geo.setAttribute(n, new THREE.BufferAttribute(v, t)); }
+    const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o);
+  }
+  return g;
+};
 const toile = (l, H, dessin) => {
   const c = Object.assign(document.createElement('canvas'), { width: l, height: H });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
@@ -67,92 +84,129 @@ const cubes = (liste, taille) => {
   return m;
 };
 
-/* Son masque : r rouge, w blanc, # noir. Même silhouette que la tête. */
-const MASQUE = `
-......###r###......
-.....r###r###r.....
-....##r##r##r##....
-....###r#r#r###....
-....r##rrrrr##r....
-....ww###r###ww....
-....#www#r#www#....
-....##ww#r#ww##....
-....r##rrrrr##r....
-.....#r##r##r#.....
-.....##r#r#r##.....
-......##rrr##......
-.......##r##.......`.trim().split('\n');
-
-/* ---------- Timéo, en pixels, version tisseur de toile ---------- */
+/* ---------- Timéo, version tisseur de toile et développeur ---------- */
+const PEAU = '#96613F'; // une seule valeur à changer pour ajuster le teint
 export function personnage() {
-  const T = 0.066; const tete = [];
-  const lignes = PORTRAIT.slice(0, 13);
-  lignes.forEach((l, j) => {
-    const a = l.search(/[#o]/); const b = l.length - 1 - [...l].reverse().join('').search(/[#o]/);
-    for (let z = 0; z < 9; z++) for (let i = a; i <= b; i++) {
-      if (z > 0 && z < 8 && i > a && i < b && j > 0 && j < 12) continue; // intérieur invisible
-      if (z === 8 && (i === a || i === b)) continue;
-      let c = l[i] === 'o' ? '#ffffff' : NOIR;
-      if (z > 0 && j > 9) c = '#ffffff';
-      if (z > 0 && j <= 9) c = z < 3 && j > 5 ? (j === 6 ? NOIR : '#ffffff') : NOIR;
-      if (z === 0 && j > 9) c = '#ffffff';
-      tete.push([i - 9, 12 - j, 4 - z, c]);
-    }
-  });
-  const T1 = groupe(cubes(tete, T)); T1.position.y = 1.02;
-  const oeil = () => pose(new THREE.BoxGeometry(T, T, T * 0.4), NOIR, [0, 0, 4.4 * T]);
-  const g1 = oeil(); const g2 = oeil(); const yeux = groupe(g1, g2);
-  g1.position.set(-2.5 * T, 4.5 * T, 4.45 * T); g2.position.set(2.5 * T, 4.5 * T, 4.45 * T); T1.add(yeux);
-  // Le masque : mêmes cubes que la tête, un peu plus grands, posés de haut en bas.
-  const peau = []; MASQUE.forEach((l, j) => {
-    const a = l.search(/[^.]/); const b = 18 - a;
-    for (let z = 0; z < 9; z++) for (let i = a; i <= b; i++) {
-      if (z > 0 && z < 8 && i > a && i < b && j > 0 && j < 12) continue;
-      if (z === 8 && (i === a || i === b)) continue;
-      const c = z === 0 ? { r: ROUGE, w: '#ffffff' }[l[i]] || NOIR : i === 9 || j === 4 || j === 8 || (z === 4 && j < 11) ? ROUGE : NOIR;
-      peau.push([i - 9, 12 - j, 4 - z, c]);
-    }
-  });
-  const masque = cubes(peau, T); masque.scale.setScalar(1.06); masque.position.y = -0.02; masque.frustumCulled = false; T1.add(masque);
+  const VESTE = '#3b3b46'; const cuir = mat(NOIR, { roughness: 0.42 }); const peau = mat(PEAU, { roughness: 0.6 });
+  const lisse = (geo, m, pos, rot, ech) => { const o = pose(geo, m, pos, rot); if (ech) o.scale.set(...ech); return o; };
+  const rond = (r, m, pos, ech, rot) => lisse(new THREE.SphereGeometry(r, 32, 24), m, pos, rot, ech);
+  const tour = (pts, m, a = 0, b = Math.PI * 2, prof = 0.68) => { const o = pose(new THREE.LatheGeometry(new THREE.SplineCurve(pts.map((p) => new THREE.Vector2(...p))).getPoints(40), 48, a, b), m); o.scale.z = prof; return o; };
+  // un segment de membre : cône adouci, arrondi aux deux bouts, qui part de l'articulation vers le bas
+  const segment = (r1, r2, l, m) => groupe(pose(new THREE.CylinderGeometry(r1, r2, l, 28, 1, true), m, [0, -l / 2, 0]), rond(r1, m, [0, 0, 0]), rond(r2, m, [0, -l, 0]));
 
-  // Combinaison à toile, veste ouverte, capuche rouge et casque autour du cou.
-  const VESTE = '#3b3b46'; const P = 0.03; const embleme = [];
-  ['.r.....r.', 'r..r.r..r', '.r..r..r.', '..rrrrr..', '.r.rrr.r.', 'r...r...r', '.r.....r.'].forEach((l, y) => [...l].forEach((k, x) => { if (k === 'r') embleme.push([x - 4, 6 - y, 0, ROUGE]); }));
-  const araignee = cubes(embleme, P); araignee.position.set(0, 0.66, 0.185);
-  const corps = groupe(bloc(0.6, 0.56, 0.34, NOIR, [0, 0.7, 0], [], 0.05), araignee,
-    ...[-1, 1].map((c) => bloc(0.17, 0.52, 0.42, VESTE, [c * 0.25, 0.71, 0], [], 0.04)), bloc(0.62, 0.5, 0.08, VESTE, [0, 0.71, -0.19], [], 0.03),
-    bloc(0.56, 0.2, 0.16, ROUGE, [0, 0.94, -0.24], [0.25, 0, 0], 0.06), bloc(0.62, 0.05, 0.36, ROUGE, [0, 0.44, 0], [], 0.02),
-    tore(0.23, 0.032, '#f4f4f6', [0, 0.99, 0.02], [Math.PI / 2 - 0.25, 0, 0]), ...[-1, 1].map((c) => cyl(0.085, 0.085, 0.09, ROUGE, [c * 0.2, 0.93, 0.2], [Math.PI / 2, 0, c * 0.4], 20)));
-  const membre = (x, y, H, l, couleur, ...bouts) => { const g = groupe(bloc(l, H, l, couleur, [0, -H / 2, 0], [], 0.03), ...bouts); g.position.set(x, y, 0); return g; };
-  const jambe = (x) => membre(x, 0.44, 0.34, 0.22, NOIR, bloc(0.23, 0.03, 0.23, ROUGE, [0, -0.2, 0], [], 0.01), bloc(0.25, 0.11, 0.37, ROUGE, [0, -0.36, 0.06], [], 0.04), bloc(0.26, 0.05, 0.39, '#ffffff', [0, -0.415, 0.06], [], 0.02));
-  const bras = (x) => membre(x, 0.95, 0.38, 0.17, VESTE, bloc(0.175, 0.04, 0.175, ROUGE, [0, -0.37, 0], [], 0.01), bloc(0.15, 0.1, 0.15, NOIR, [0, -0.43, 0], [], 0.03), bloc(0.15, 0.05, 0.15, ROUGE, [0, -0.5, 0], [], 0.02));
-  const jg = jambe(-0.16); const jd = jambe(0.16); const bg = bras(-0.4); const bd = bras(0.4);
-  const main = new THREE.Object3D(); main.position.y = -0.52; bd.add(main);
+  /* Tête : une sphère affinée vers le menton. Le masque reprend la même forme, un peu plus grande. */
+  const formeTete = (r) => {
+    const geo = new THREE.SphereGeometry(r, 56, 44); const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i) / r; const f = y < 0 ? 1 - 0.27 * (-y) ** 1.6 : 1; p.setXYZ(i, p.getX(i) * f * 0.93, p.getY(i) * 1.13, p.getZ(i) * f * (y < 0 ? 1 : 0.98)); }
+    geo.computeVertexNormals(); return geo;
+  };
+  const visage = groupe(pose(formeTete(0.27), peau)); const traits = groupe(
+    rond(0.055, peau, [-0.25, -0.02, 0], [0.5, 1, 0.75]), rond(0.055, peau, [0.25, -0.02, 0], [0.5, 1, 0.75]),
+    rond(0.036, peau, [0, -0.045, 0.268], [0.95, 0.85, 0.9]), rond(0.026, peau, [0, -0.005, 0.258], [0.7, 1.7, 0.7]),
+    tube([[-0.062, -0.142, 0.226], [-0.02, -0.156, 0.238], [0.025, -0.155, 0.238], [0.07, -0.134, 0.224]], 0.0085, '#5b2f22'));
+  const sourcil = (c) => tube([[c * 0.045, 0.118, 0.256], [c * 0.1, 0.136, 0.243], [c * 0.155, 0.118, 0.216]], 0.0125, NOIR);
+  const oeil = (c) => groupe(rond(0.046, '#ffffff', [0, 0, 0], [1.05, 0.95, 0.55]));
+  const yeux = [-1, 1].map((c) => { const o = oeil(c); o.position.set(c * 0.098, 0.032, 0.222); o.rotation.y = c * 0.28; visage.add(o); traits.add(sourcil(c)); return o; });
+  const iris = yeux.map((o) => { const i = groupe(rond(0.024, '#2b1710', [0, 0, 0], [1, 1, 0.4]), rond(0.006, new THREE.MeshBasicMaterial({ color: '#ffffff' }), [0.008, 0.009, 0.009])); i.position.z = 0.02; o.add(i); return i; });
+  // lunettes carrées du logo
+  const verre = (c) => {
+    const f = new THREE.Shape(); const l = 0.083, h = 0.066, r = 0.026; const cadre = (s, d) => { const L = l - d, H = h - d; s.moveTo(-L + r, -H); s.lineTo(L - r, -H); s.quadraticCurveTo(L, -H, L, -H + r); s.lineTo(L, H - r); s.quadraticCurveTo(L, H, L - r, H); s.lineTo(-L + r, H); s.quadraticCurveTo(-L, H, -L, H - r); s.lineTo(-L, -H + r); s.quadraticCurveTo(-L, -H, -L + r, -H); };
+    cadre(f, 0); const t = new THREE.Path(); cadre(t, 0.014); f.holes.push(t);
+    return lisse(new THREE.ExtrudeGeometry(f, { depth: 0.012, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2 }), cuir, [c * 0.102, 0.03, 0.262], [0, c * 0.2, 0]);
+  };
+  const lunettes = groupe(verre(-1), verre(1), tube([[-0.024, 0.045, 0.28], [0, 0.052, 0.284], [0.024, 0.045, 0.28]], 0.008, NOIR), ...[-1, 1].map((c) => tube([[c * 0.18, 0.045, 0.248], [c * 0.235, 0.04, 0.14], [c * 0.255, 0.03, 0.01]], 0.008, NOIR)));
+  // cheveux bouclés, courts sur les côtés
+  const boucles = []; const alea = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < 260; i++) {
+    const y = 1 - (i / 260) * 1.15; const a = i * 2.39996; const q = Math.sqrt(1 - y * y); const x = Math.cos(a) * q, z = Math.sin(a) * q;
+    if (y < 0.5 && z > 0.42 - (0.5 - y) * 0.6) continue; // le front et le visage restent dégagés
+    const haut = Math.max(0, y); boucles.push([x * (0.262 + haut * 0.03), y * (0.3 + haut * 0.055), z * (0.27 + haut * 0.02) - 0.004, 0.03 + haut * 0.03 + alea(i) * 0.012]);
+  }
+  const cheveux = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({ color: '#17141a', roughness: 0.75 }), boucles.length); cheveux.castShadow = true;
+  boucles.forEach(([x, y, z, r], i) => cheveux.setMatrixAt(i, new THREE.Matrix4().makeScale(r, r, r).setPosition(x, y, z)));
+
+  /* La toile de la combinaison, dessinée autour d'un centre. */
+  const filets = (x, l, H, cx, cy, rayons, pas, ex, epais) => {
+    x.strokeStyle = ROUGE; x.lineWidth = epais; const pt = (a, r) => [cx + Math.cos(a) * r * ex, cy + Math.sin(a) * r];
+    for (let i = 0; i < rayons; i++) { const a = (i / rayons) * Math.PI * 2 + Math.PI / 2; x.beginPath(); x.moveTo(...pt(a, 0)); x.lineTo(...pt(a, l)); x.stroke(); }
+    for (let r = pas; r < l * 0.75; r += pas) { x.beginPath(); for (let i = 0; i <= rayons; i++) { const a = (i / rayons) * Math.PI * 2 + Math.PI / 2; const b = a - Math.PI / rayons; if (i) x.quadraticCurveTo(...pt(b, r * 0.86), ...pt(a, r)); else x.moveTo(...pt(a, r)); } x.stroke(); }
+  };
+  const tMasque = toile(2048, 1024, (x, l, H) => {
+    x.fillStyle = NOIR; x.fillRect(0, 0, l, H); const cx = l / 4, cy = H * 0.54; filets(x, l, H, cx, cy, 16, 84, 1.05, 6);
+    for (const c of [-1, 1]) { // grands yeux en amande, cernés de rouge
+      const trace = () => { x.beginPath(); x.moveTo(cx + c * 34, cy + 6); x.quadraticCurveTo(cx + c * 96, cy - 118, cx + c * 226, cy - 142); x.quadraticCurveTo(cx + c * 246, cy + 6, cx + c * 128, cy + 40); x.quadraticCurveTo(cx + c * 66, cy + 44, cx + c * 34, cy + 6); x.closePath(); };
+      trace(); x.lineJoin = 'round'; x.lineWidth = 40; x.strokeStyle = NOIR; x.stroke(); x.lineWidth = 22; x.strokeStyle = ROUGE; x.stroke(); x.fillStyle = '#ffffff'; x.fill();
+    }
+  });
+  const geoMasque = formeTete(0.292); const masque = pose(geoMasque, new THREE.MeshStandardMaterial({ map: tMasque, roughness: 0.5, side: THREE.DoubleSide }));
+  const couronne = groupe(); couronne.position.y = 0.36;
+  const T1 = groupe(visage, souder(traits), souder(lunettes), cheveux, masque, couronne); T1.position.y = 1.9;
+
+  /* Buste : combinaison à toile, araignée, veste ouverte, capuche et casque audio. */
+  const profil = [[0.2, 0.86], [0.225, 0.95], [0.215, 1.08], [0.25, 1.25], [0.285, 1.4], [0.24, 1.52], [0.12, 1.59], [0.09, 1.63]];
+  const tBuste = toile(1536, 768, (x, l, H) => {
+    x.fillStyle = NOIR; x.fillRect(0, 0, l, H); const cx = l / 2, cy = H * 0.42; filets(x, l, H, cx, cy, 14, 92, 0.9, 5);
+    x.fillStyle = NOIR; x.beginPath(); x.ellipse(cx, cy, 128, 120, 0, 0, 7); x.fill(); x.fillStyle = x.strokeStyle = ROUGE; x.lineWidth = 15; x.lineCap = x.lineJoin = 'round';
+    x.beginPath(); x.ellipse(cx, cy - 26, 21, 25, 0, 0, 7); x.ellipse(cx, cy + 32, 27, 44, 0, 0, 7); x.fill();
+    for (const c of [-1, 1]) for (const [y0, x1, y1, x2, y2] of [[-22, 62, -62, 48, -112], [-8, 88, -34, 104, -86], [8, 88, 32, 104, 84], [20, 58, 62, 46, 116]]) { x.beginPath(); x.moveTo(cx, cy + y0); x.lineTo(cx + c * x1, cy + y1); x.lineTo(cx + c * x2, cy + y2); x.stroke(); }
+  });
+  const buste = tour(profil, new THREE.MeshStandardMaterial({ map: tBuste, roughness: 0.5 }), Math.PI);
+  const tissu = new THREE.MeshStandardMaterial({ color: VESTE, roughness: 0.8, side: THREE.DoubleSide });
+  const ouvert = 0.62; const pan = [[0.275, 0.84], [0.285, 0.95], [0.272, 1.1], [0.295, 1.28], [0.318, 1.42], [0.27, 1.54], [0.15, 1.61]];
+  const veste = tour(pan, tissu, ouvert, Math.PI * 2 - ouvert * 2, 0.74); const ourlet = tour([[0.279, 0.83], [0.29, 0.86], [0.29, 0.9]], mat(ROUGE, { side: THREE.DoubleSide }), ouvert, Math.PI * 2 - ouvert * 2, 0.74);
+  const bord = [-1, 1].map((c) => tube(pan.map(([r, y]) => [c * r * Math.sin(ouvert), y, r * Math.cos(ouvert) * 0.74]), 0.014, ROUGE));
+  const torse = groupe(buste, veste, ourlet, ...bord, cyl(0.082, 0.09, 0.16, peau, [0, 1.63, 0]), tore(0.09, 0.022, NOIR, [0, 1.6, 0], [Math.PI / 2, 0, 0]),
+    tube([[-0.19, 1.52, 0.1], [-0.2, 1.6, -0.06], [0, 1.64, -0.19], [0.2, 1.6, -0.06], [0.19, 1.52, 0.1]], 0.062, ROUGE), rond(0.17, ROUGE, [0, 1.48, -0.21], [1.1, 0.95, 0.6], [0.25, 0, 0]),
+    tube([[-0.155, 1.5, 0.215], [-0.2, 1.6, 0.08], [-0.12, 1.69, -0.12], [0.12, 1.69, -0.12], [0.2, 1.6, 0.08], [0.155, 1.5, 0.215]], 0.018, '#f4f4f6'), ...[-1, 1].map((c) => groupe(cyl(0.066, 0.066, 0.05, '#f4f4f6', [c * 0.15, 1.47, 0.225], [Math.PI / 2 - 0.2, 0, c * -0.25]), cyl(0.05, 0.056, 0.03, ROUGE, [c * 0.155, 1.465, 0.258], [Math.PI / 2 - 0.2, 0, c * -0.25]))),
+    rond(0.2, cuir, [0, 0.9, 0], [1.08, 0.62, 0.74]));
+
+  /* Bras et jambes : épaule et coude, hanche et genou. */
+  const main = (c) => {
+    const g = groupe(rond(0.062, cuir, [0, -0.05, 0], [0.62, 1.1, 1]), tore(0.053, 0.014, ROUGE, [0, 0.005, 0], [Math.PI / 2, 0, 0]));
+    g.userData.doigts = [-0.042, -0.014, 0.014, 0.042].map((z, i) => { const d = segment(0.0175, 0.014, i === 0 || i === 3 ? 0.062 : 0.074, cuir); d.position.set(0, -0.1, -z); g.add(souder(d)); return d; });
+    const pouce = segment(0.02, 0.015, 0.06, cuir); pouce.position.set(c * -0.02, -0.04, 0.05); pouce.rotation.x = -0.7; g.add(pouce); return souder(g, ...g.userData.doigts);
+  };
+  const bras = (c) => {
+    const m = main(c); m.position.y = -0.33; const coude = groupe(segment(0.077, 0.062, 0.29, tissu), m); coude.position.y = -0.32;
+    const g = groupe(rond(0.095, tissu, [0, -0.005, 0]), segment(0.092, 0.077, 0.32, tissu), coude); g.position.set(c * 0.315, 1.45, 0); g.userData = { coude, m }; souder(coude, m); return souder(g, coude);
+  };
+  const jambe = (c) => {
+    const pied = groupe(lisse(new RoundedBoxGeometry(0.17, 0.12, 0.34, 6, 0.058), mat(ROUGE), [0, -0.005, 0.065]), rond(0.085, ROUGE, [0, 0.04, -0.01], [1, 0.9, 1.1]), lisse(new RoundedBoxGeometry(0.182, 0.05, 0.365, 4, 0.024), mat('#ffffff'), [0, -0.055, 0.065]), rond(0.075, '#ffffff', [0, -0.02, 0.175], [1.04, 0.62, 0.75]), ...[0.05, 0.085].map((z) => tube([[-0.05, 0.052, z], [0, 0.066, z + 0.005], [0.05, 0.052, z]], 0.009, '#ffffff'))); pied.position.y = -0.41;
+    const tJambe = [0, 1, 2].map((i) => tore(0.088 - i * 0.012, 0.007, ROUGE, [0, -0.08 - i * 0.1, 0], [Math.PI / 2, 0, 0]));
+    const genou = groupe(segment(0.09, 0.062, 0.38, cuir), ...tJambe, pied); genou.position.y = -0.4;
+    const g = groupe(segment(0.118, 0.09, 0.4, cuir), tore(0.108, 0.007, ROUGE, [0, -0.16, 0], [Math.PI / 2, 0, 0]), tore(0.1, 0.007, ROUGE, [0, -0.27, 0], [Math.PI / 2, 0, 0]), genou); g.position.set(c * 0.108, 0.89, 0); g.userData = { genou }; souder(genou); return souder(g, genou);
+  };
+  const jg = jambe(-1); const jd = jambe(1); const bg = bras(-1); const bd = bras(1);
+  const tire = new THREE.Object3D(); tire.position.y = -0.06; bd.userData.m.add(tire);
 
   // L'ordinateur : le capot, tourné vers le visiteur, porte son logo.
-  const capot = groupe(bloc(0.62, 0.42, 0.03, '#24242b', [0, 0.21, 0], [], 0.02), plan(0.4, 0.2, toile(256, 128, (x, l, H) => { x.fillStyle = '#24242b'; x.fillRect(0, 0, l, H); ecrit(x, '</>', 92, l / 2, H * 0.52, '#FF3B52'); }), [0, 0.21, 0.018]));
-  capot.position.set(0, 0, 0.2); capot.rotation.x = 0.3;
-  const ordi = groupe(bloc(0.62, 0.03, 0.4, '#5a5a66', [0, 0, 0], [], 0.01), capot); ordi.position.set(0, 0.62, 0.52); ordi.visible = false;
+  const capot = groupe(bloc(0.56, 0.37, 0.022, '#24242b', [0, 0.185, 0], [], 0.02), plan(0.36, 0.18, toile(256, 128, (x, l, H) => { x.fillStyle = '#24242b'; x.fillRect(0, 0, l, H); ecrit(x, '</>', 92, l / 2, H * 0.52, '#FF3B52'); }), [0, 0.185, 0.0125]));
+  capot.position.set(0, 0, 0.17); const ordi = groupe(bloc(0.56, 0.024, 0.35, '#5a5a66', [0, 0, 0], [], 0.01), capot); ordi.position.set(0, 1.06, 0.5); ordi.visible = false;
 
-  const g = groupe(T1, corps, jg, jd, bg, bd, ordi);
-  // La couronne : un cube par pixel retrouvé, dorée quand elle est complète.
-  const couronne = groupe(); couronne.position.y = 13.6 * T; T1.add(couronne);
+  const haut = groupe(souder(torse), T1, bg, bd, ordi); const g = groupe(haut, jg, jd); const faces = geoMasque.index.count;
   g.userData = {
-    main,
+    main: tire,
+    /* La couronne : un cube par pixel retrouvé, dorée quand elle est complète. */
     coiffer(n, total) {
       couronne.clear(); const m = mat(n === total ? '#FFC21A' : PIXEL, n === total ? { metalness: 0.5, roughness: 0.3 } : {});
-      for (let i = 0; i < n; i++) { const t = Math.PI / 2 + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI * 2) / total; couronne.add(bloc(0.15, 0.17, 0.15, m, [Math.cos(t) * 0.36, i % 2 ? 0.02 : 0.08, Math.sin(t) * 0.24], [], 0.015)); }
+      for (let i = 0; i < n; i++) { const t = Math.PI / 2 + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI * 2) / total; couronne.add(bloc(0.085, i % 2 ? 0.1 : 0.15, 0.085, m, [Math.cos(t) * 0.17, i % 2 ? 0 : 0.025, Math.sin(t) * 0.16], [0, -t, 0], 0.012)); }
     },
-    masquer(f) { masque.count = Math.round(peau.length * f); masque.visible = f > 0; yeux.visible = f < 0.6; },
-    /* force : marche ; salut : bras levé ; code : tape sur l'ordinateur ; vol : suspendu à la toile */
-    marcher(t, phase, force, regard, salut, code, vol) {
-      const s = Math.sin(phase) * force * (1 - vol); const frappe = Math.sin(t * 17) * 0.07 * code;
-      jg.rotation.x = s * 0.9 - vol * 1.15; jd.rotation.x = -s * 0.9 - vol * 0.35; bg.rotation.x = -s * 0.8 * (1 - code) - code * (1.05 + frappe) + vol * 0.7;
-      bd.rotation.x = s * 0.8 * (1 - salut) * (1 - code) - code * (1.05 - frappe) * (1 - salut); bd.rotation.z = salut * (2.55 + Math.sin(t * 7) * 0.25 * (1 - vol)) - code * 0.25 * (1 - salut); bg.rotation.z = code * 0.25;
-      ordi.visible = code > 0.05; ordi.scale.setScalar(Math.max(0.01, code)); capot.rotation.x = 0.3 + (1 - code) * -1.6;
-      corps.position.y = Math.abs(Math.cos(phase)) * 0.05 * force; T1.position.y = 1.02 + corps.position.y;
-      T1.rotation.y = regard.x * 0.5 * (1 - code * 0.6); T1.rotation.x = -regard.y * 0.25 + code * 0.14;
-      yeux.position.set(Math.round(regard.x * 0.9) * T * 0.5, Math.round(regard.y * 0.9) * T * 0.5, 0);
+    /* Le masque s'enfile de haut en bas ; les cheveux et les lunettes rentrent dessous. */
+    masquer(f) { geoMasque.setDrawRange(0, Math.round((faces * f) / 3) * 3); masque.visible = f > 0; cheveux.scale.setScalar(1 - Math.min(1, f * 2.5) * 0.24); cheveux.visible = f < 0.9; lunettes.visible = f < 0.45; traits.visible = f < 0.6; },
+    /* force : marche ; salut : bras levé ; code : tape sur l'ordinateur ; vol : au bout de la toile ; pendu : tête en bas */
+    marcher(t, phase, force, regard, salut, code, vol, pendu) {
+      const f = force * (1 - vol); const s = Math.sin(phase) * f; const k = Math.cos(phase); const frappe = Math.sin(t * 17) * 0.05 * code; const souffle = Math.sin(t * 1.7) * 0.006;
+      jg.rotation.x = s * 0.62 - vol * 1.25; jd.rotation.x = -s * 0.62 - vol * 0.45; jg.userData.genou.rotation.x = Math.max(0, k) * 0.95 * f + vol * 1.5; jd.userData.genou.rotation.x = Math.max(0, -k) * 0.95 * f + vol * 0.9;
+      jg.rotation.z = jd.rotation.z = 0; if (pendu) for (const [j, c] of [[jg, -1], [jd, 1]]) { j.rotation.set(-1.5, 0, c * 0.75); j.userData.genou.rotation.x = 2.15; }
+      const cc = code * (1 - salut); // le bras droit ne tape pas quand il salue
+      bg.rotation.x = -s * 0.55 * (1 - code) - code * 0.42 + vol * 0.5; bg.rotation.z = -0.13 * (1 - code) - vol * 0.45; bg.rotation.y = code * 0.34; bg.userData.coude.rotation.x = -0.22 - f * 0.45 - code * (1.02 + frappe);
+      bd.rotation.x = s * 0.55 * (1 - salut) * (1 - cc) - cc * 0.42; bd.rotation.y = -cc * 0.34; bd.rotation.z = 0.13 * (1 - cc) * (1 - salut) + salut * (1.75 + vol * 1.15); bd.userData.coude.rotation.x = (-0.22 - f * 0.45) * (1 - salut) - cc * (1.02 - frappe);
+      bd.userData.coude.rotation.z = salut * (1 - vol) * (1.0 + Math.sin(t * 7) * 0.32);
+      bg.userData.m.userData.doigts.forEach((d, i) => { d.rotation.z = 0.28 + 0.1 * i * (1 - code); }); bd.userData.m.userData.doigts.forEach((d, i) => { d.rotation.z = -(0.28 * (1 - salut) + vol * (i === 1 || i === 2 ? 1.9 : 0)); });
+      ordi.visible = code > 0.05; ordi.scale.setScalar(Math.max(0.01, code)); capot.rotation.x = 0.32 + (1 - code) * -1.6;
+      g.children[0].position.y = Math.abs(k) * 0.035 * f + souffle; haut.rotation.y = -s * 0.12; haut.rotation.x = f * 0.06;
+      T1.rotation.y = regard.x * 0.55 * (1 - code * 0.6) + s * 0.1; T1.rotation.x = -regard.y * 0.25 + code * 0.2; T1.rotation.z = Math.sin(t * 0.9) * 0.03;
+      const ferme = t % 3.7 < 0.13 && t > 1 ? 0.08 : 1; yeux.forEach((o) => { o.scale.y = ferme; }); iris.forEach((o) => o.position.set(regard.x * 0.014, regard.y * 0.01 - code * 0.012, 0.02));
     },
   };
   return g;
