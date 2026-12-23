@@ -17,6 +17,7 @@ Pour la lancer tout de suite : onglet Actions, « Mise à jour du portfolio », 
 
 Tout est dans `contenu.json`. Modifier ce fichier sur `main` régénère le site.
 
+- `verificationGoogle` : le code de Google Search Console, placé sur l'accueil. À garder, sinon Google retire l'accès.
 - `masquer` : dépôts publics à ne pas montrer.
 - Un projet sans dépôt public n'a pas de champ `depot`, mais une `date`.
 - `objet` : `etal`, `calculatrice`, `carte`, `chrono`, `bobine`, `scooter`, `cartable` ou `chemise` (dossier). Ils sont modelés dans `assets/objets.js`.

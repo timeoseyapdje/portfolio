@@ -61,7 +61,7 @@ const page = async (fichier, { titre, description, vue, arret = 0, corps, couleu
 <meta name="theme-color" content="${couleur}" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#18181c" media="(prefers-color-scheme: dark)">
 ${indexer ? `<link rel="canonical" href="${h(c.siteUrl + chemin)}">` : '<meta name="robots" content="noindex">'}
-<meta property="og:type" content="website">
+${chemin === '/' && c.verificationGoogle ? `<meta name="google-site-verification" content="${h(c.verificationGoogle)}">\n` : ''}<meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:title" content="${h(titre)}">
 <meta property="og:description" content="${h(description)}">
