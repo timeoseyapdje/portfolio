@@ -64,10 +64,8 @@ ${indexer ? `<link rel="canonical" href="${h(c.siteUrl + chemin)}">` : '<meta na
 <meta property="og:locale" content="fr_FR">
 <meta property="og:title" content="${h(titre)}">
 <meta property="og:description" content="${h(description)}">
-<meta property="og:image" content="${h(c.siteUrl)}/favicon.png">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon.png" type="image/png" sizes="512x512">
-<link rel="apple-touch-icon" href="/favicon.png">
+<meta property="og:image" content="${h(c.siteUrl)}/favicon.jpg">
+<link rel="icon" href="/favicon.jpg" type="image/jpeg">
 <link rel="preload" href="/assets/fonts/open-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/style.css?v=${v}">
 <script type="importmap">{"imports":{"three":"/assets/vendor/three.module.min.js","#objets":"/assets/objets.js?v=${v}","#monde":"/assets/monde.js?v=${v}"}}</script>
@@ -77,7 +75,7 @@ ${indexer ? `<link rel="canonical" href="${h(c.siteUrl + chemin)}">` : '<meta na
 <body>
 <a class="evitement" href="#contenu">Aller au contenu</a>
 <header class="barre">
-  <a class="marque" href="/"><img src="/favicon.svg" alt="" width="40" height="40"><span>Timéo Seyapdje</span></a>
+  <a class="marque" href="/">Timéo Seyapdje</a>
   <nav aria-label="Navigation principale">${lien('/projets', 'Projets')}${lien('/a-propos', 'À propos')}${lien('/contact', 'Contact')}</nav>
 </header>
 <canvas id="scene" aria-hidden="true"></canvas>

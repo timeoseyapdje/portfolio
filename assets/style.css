@@ -29,10 +29,7 @@ main:focus { outline: none; }
 .barre a { pointer-events: auto; text-decoration: none; padding: 10px 0; }
 .barre a:hover, .barre [aria-current] { text-decoration: underline; text-decoration-thickness: 3px; }
 .barre nav { display: flex; gap: clamp(14px, 2.4vw, 34px); }
-.marque { display: flex; align-items: center; gap: 10px; font-family: "Open Sans", sans-serif; font-weight: 800; font-stretch: 75%; font-size: 1.25em; letter-spacing: -.01em; }
-
-.barre .marque { padding: 0; }
-.marque img { flex: none; width: 1.9em; height: 1.9em; }
+.marque { font-family: "Open Sans", sans-serif; font-weight: 800; font-stretch: 75%; font-size: 1.25em; letter-spacing: -.01em; }
 
 .liens { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; font-weight: 700; }
 .liens a:not(.bouton) { padding-block: 12px; }
@@ -95,7 +92,7 @@ main.arrive :is(.ouverture > *, .plan > *, .arret:first-child .cadre > *) { anim
   .marque { font-size: 1rem; }
   .barre { font-size: 1rem; }
 }
-@media (max-width: 460px) { .marque span { max-width: 5.6em; line-height: 1; } }
+@media (max-width: 460px) { .marque { max-width: 5.6em; line-height: 1; } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
