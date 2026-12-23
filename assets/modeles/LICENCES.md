@@ -12,6 +12,18 @@
 
 Les motifs Marvel, Dune, Dragon Ball, Michael Jackson et Lewis Hamilton sont des dessins de fan faits pour ce site.
 
+`personnage.glb` assemble les modèles ci-dessous, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Ils ont été modifiés : assemblage, couleurs, squelette, sourire, clignement des yeux, animations, triangles et textures réduits.
+
+| Modèle | Auteur | Partie reprise |
+| --- | --- | --- |
+| [Miles Morales bust](https://sketchfab.com/3d-models/c9505c92d2034086adaeb5cc6199a6b0) | C.J..Goldman | tête, cheveux, combinaison |
+| [spider man miles](https://sketchfab.com/3d-models/a3a513ccba824fa880350ffda3e23c6b) | Rached.Abdelkhalek | veste, short, mains, jambes |
+| [Glasses](https://sketchfab.com/3d-models/bd1104e5ad1e4a1b9e1793a606c5be82) | drydoctoregg | lunettes |
+| [Air Jordan 1 1985](https://sketchfab.com/3d-models/2614cef9a3724ec5852144446fbb726f) | gianpego | baskets |
+| [Spidey web shooter](https://sketchfab.com/3d-models/e30b34bb53bb4c7d800a6f9c8189d966) | Lor.Hang.Chuan | fil de toile |
+
+Miles Morales et Spider-Man appartiennent à Marvel : ce personnage est une création de fan.
+
 `chambre.glb` assemble les modèles ci-dessous, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Ils ont été modifiés : rotation, couleurs, pose de la panthère, triangles et textures réduits.
 
 | Modèle | Auteur |

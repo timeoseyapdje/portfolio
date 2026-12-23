@@ -37,7 +37,7 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
   const regard = new THREE.Vector2();
   const CRI = bulle('BZZZZT !', '#7B5CFF');
   const cri = new THREE.Sprite(new THREE.SpriteMaterial({ map: CRI, transparent: true, depthTest: false })); cri.visible = false; cri.renderOrder = 5; scene.add(cri);
-  let enRoute = false; let tau = 0; let bulleT = 9; let tour = 0; let cap = 0; const jeu = { t: 0, code: 0, jus: 0 }; let repos = 0; let depuis = 0; let joue = -1; let choc = 0; let vChoc = 0;
+  let enRoute = false; let tau = 0; let bulleT = 9; let tour = 0; let cap = 0; const jeu = { t: 0, dt: 0, code: 0, jus: 0, calme }; let repos = 0; let depuis = 0; let joue = -1; let choc = 0; let vChoc = 0;
 
   /* État visé et état affiché, rapprochés à chaque image. */
   const vise = { th: 0, dist: 8.6, haut: 2.0, regard: 1.3, dx: 0, dy: 0, plan: 0, orbite: 0, ecart: 0.17, recul: 1 }; const vu = { ...vise };
@@ -94,15 +94,16 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
     const vers = (cle, v, r) => { jeu[cle] += (v - jeu[cle]) * k(r); };
     vers('jus', enRoute || tour > 0.3 ? 1 : 0, 7);
     vChoc += -choc * 210 * dt - vChoc * Math.min(1, 12 * dt); choc = calme ? 0 : choc + vChoc * dt; const file = calme ? 0 : Math.min(0.12, (Math.abs(thPerso - avant) * RC) / Math.max(dt, 0.008) * 0.008); chaise.scale.set(1 - choc / 2 - file / 2, 1 + choc - file / 2, 1 - choc / 2 + file); // étiré dans la vitesse
-    chaise.position.set(RC * Math.cos(thPerso), pendu ? 2.2 + (calme ? 0 : Math.sin(temps * 1.3) * 0.08) : 0, RC * Math.sin(thPerso)); chaise.rotation.z = pendu ? Math.PI : 0;
+    const { assis } = chaise.userData; const retournee = pendu && !assis; // sans personnage, c'est la chaise qui pend
+    chaise.position.set(RC * Math.cos(thPerso), retournee ? 2.2 + (calme ? 0 : Math.sin(temps * 1.3) * 0.08) : 0, RC * Math.sin(thPerso)); chaise.rotation.z = retournee ? Math.PI : 0;
     const versCam = Math.atan2(cam.position.x - chaise.position.x, cam.position.z - chaise.position.z); const versAvant = Math.atan2(-Math.sin(thPerso) * sens, Math.cos(thPerso) * sens);
     let dr = (enRoute ? versAvant : vise.plan ? Math.atan2(-Math.sin(thPerso), Math.cos(thPerso)) : versCam - (vue === 'apropos' ? 0.25 : 0.4)) - cap; dr -= TAU * Math.round(dr / TAU); cap += dr * k(9);
     tour = Math.max(0, tour - dt / 1.3); chaise.rotation.y = cap + (tour ? (1 - tour) ** 2 * (3 - 2 * (1 - tour)) * TAU * 2 : 0);
     repos = enRoute ? 0 : repos + dt; vers('code', calme || repos > 0.35 ? 1 : 0, 6);
-    jeu.t = temps; chaise.userData.animer(jeu);
-    bulleT += dt; cri.visible = bulleT < 1.1 && depuis > 0.05; if (cri.visible) { const e = Math.min(1, bulleT * 7); const z = (1.25 + 0.25 * Math.sin(e * Math.PI)) * e * (bulleT > 0.9 ? (1.1 - bulleT) * 5 : 1); cri.scale.set(z, z * 0.625, 1); cri.position.set(chaise.position.x, chaise.position.y + 1.75, chaise.position.z); }
+    Object.assign(jeu, { t: temps, dt, roule: enRoute, attend, pendu, salut: vue === 'apropos' || Math.round(u) % N === 0 || Math.round(u) % N === N - 1 }); chaise.userData.animer(jeu);
+    bulleT += dt; cri.visible = bulleT < 1.1 && depuis > 0.05; if (cri.visible) { const e = Math.min(1, bulleT * 7); const z = (1.25 + 0.25 * Math.sin(e * Math.PI)) * e * (bulleT > 0.9 ? (1.1 - bulleT) * 5 : 1); cri.scale.set(z, z * 0.625, 1); cri.position.set(chaise.position.x, chaise.position.y + (assis ? 2.25 : 1.75), chaise.position.z); }
     matFil.color.set(nuit.value < 0.5 && fond.r + fond.g + fond.b > 2.7 ? '#55555f' : '#ffffff'); fil.visible = false;
-    if (pendu) { A.copy(chaise.position); A.y -= 0.14; B.copy(A).setY(12); tendre(); }
+    if (retournee) { A.copy(chaise.position); A.y -= 0.14; B.copy(A).setY(12); tendre(); }
     /* objets */
     tourLibre += (drag - tourLibre) * k(10); const actif = Math.round(u) % N;
     /* à l'arrivée, l'objet joue sa scène une fois */
