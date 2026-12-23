@@ -118,9 +118,10 @@ async function asseoir(g, siege, ordi) {
     action = a; nom = n; attente = 0;
   };
   const coder = () => jouer('Pianote_clavier', { boucle: true });
-  return ({ dt, roule, attend, pendu, calme, salut }) => {
+  return ({ dt, roule, attend, pendu, calme, salut, filme }) => {
     if (calme) { const n = pendu ? 'Suspendu_pianote' : 'Pianote_clavier'; if (n !== nom) { mixeur.stopAllAction(); action = null; jouer(n, { debut: 1 }); } dt = 0; } // une pose fixe
     else if (pendu) { if (nom !== 'Suspendu_pianote') jouer('Suspendu_pianote', { fondu: 0.01, boucle: true }); }
+    else if (filme) { if (nom !== 'Pianote_clavier') coder(); attente = 0; } // la caméra vient vers son écran : il tape
     else if (roule) { // il se charge pendant l'élan, puis décharge ses mains vers l'arrière tant que la chaise avance
       if (nom !== 'Bio_propulsion') jouer('Bio_propulsion', { debut: 1.2, fondu: 0.15 });
       if (attend) action.time = Math.min(action.time, 1.5); else if (action.time < 1.55) action.time = 1.55; else if (action.time > 1.95) action.time = 1.75;
@@ -139,7 +140,11 @@ export function vehicule() {
   const siege = MODELES.chaise.clone(true); siege.scale.setScalar(0.85); siege.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); const chaise = groupe(siege);
   const ARCS = 9, BOUTS = 6; const arcs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 5), new THREE.MeshBasicMaterial(), ARCS * BOUTS); arcs.frustumCulled = false; arcs.visible = false; for (let i = 0; i < ARCS * BOUTS; i++) arcs.setColorAt(i, new THREE.Color(Math.floor(i / BOUTS) % 2 ? '#ffffff' : '#2F4BFF'));
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), H0 = new THREE.Vector3(0, 1, 0), a0 = new THREE.Vector3(), b0 = new THREE.Vector3(), d0 = new THREE.Vector3(), p0 = new THREE.Vector3(), q0 = new THREE.Vector3(), e0 = new THREE.Vector3(1, 1, 1);
-  const g = groupe(chaise, ordi, arcs); let acteur = null; // tant que le personnage charge, la chaise fait la visite seule
+  /* Raccord du film de la page À propos : cet écran affiche ce que montre la calculatrice, au même cadrage. */
+  const raccord = plan(0.578, 0.386, toile(1024, 684, (x, l, H) => { const k = l / 512; x.fillStyle = '#c9f7d9'; x.fillRect(0, 0, l, H); x.fillStyle = '#0d3b22'; x.textAlign = 'right'; x.textBaseline = 'middle'; x.font = `800 condensed ${109 * k}px "Open Sans", sans-serif`; x.fillText('19,25 %', l - 24 * k, H / 2); }), [0, 0.21, -0.006], [0, Math.PI, 0]);
+  raccord.castShadow = false; raccord.material.transparent = true; raccord.visible = false; capot.add(raccord);
+  const g = groupe(chaise, ordi, arcs); g.userData.raccorder = (v) => { raccord.visible = v > 0; raccord.material.opacity = v; raccord.material.color.setRGB(1 - 0.24 * nuit.value, 1 - 0.2 * nuit.value, 1 - 0.09 * nuit.value); };
+  let acteur = null; // tant que le personnage charge, la chaise fait la visite seule
   asseoir(g, siege, ordi).then((a) => { acteur = a; g.userData.assis = true; ordi.rotation.x = 0; capot.rotation.x = 0.3; }).catch((e) => console.warn('Personnage indisponible', e));
   /* jus, de 0 à 1 : l'électricité autour de la chaise. code : l'écran s'ouvre à l'arrêt. */
   g.userData.animer = (jeu) => {

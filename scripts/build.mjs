@@ -7,7 +7,7 @@ const { depots, horsLigne = [] } = JSON.parse(await readFile('data/depots.json',
 // Échappe le HTML et pose les espaces insécables du français.
 const h = (s = '') => String(s).replace(/ (?=[:;!?%»])/g, '\u00a0').replace(/[&<>"']/g, (x) => `&#${x.charCodeAt(0)};`);
 const empreinte = createHash('sha1');
-for (const f of ['style.css', 'app.js', 'monde.js', 'objets.js']) empreinte.update(await readFile(`assets/${f}`));
+for (const f of ['style.css', 'app.js', 'monde.js', 'objets.js', 'vol.js']) empreinte.update(await readFile(`assets/${f}`));
 const v = empreinte.digest('hex').slice(0, 8);
 
 const COULEURS = ['#F29A8E', '#8FD3EA', '#D9C2F5', '#F5D76E'];
@@ -69,7 +69,7 @@ ${indexer ? `<link rel="canonical" href="${h(c.siteUrl + chemin)}">` : '<meta na
 <link rel="icon" href="/favicon.jpg" type="image/jpeg">
 <link rel="preload" href="/assets/fonts/open-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/style.css?v=${v}">
-<script type="importmap">{"imports":{"three":"/assets/vendor/three.module.min.js","#objets":"/assets/objets.js?v=${v}","#monde":"/assets/monde.js?v=${v}"}}</script>
+<script type="importmap">{"imports":{"three":"/assets/vendor/three.module.min.js","#objets":"/assets/objets.js?v=${v}","#monde":"/assets/monde.js?v=${v}","#vol":"/assets/vol.js?v=${v}"}}</script>
 <script type="application/json" id="donnees">${monde}</script>
 <script type="module" src="/assets/app.js?v=${v}"></script>
 </head>
@@ -160,9 +160,12 @@ await page('projets.html', {
 });
 await page('a-propos.html', {
   titre: `À propos de ${base}`, description: signature, vue: 'apropos',
-  corps: `<section class="ouverture"><h1 class="geant">Bonjour</h1><div class="texte"><p class="fort">Je suis ${h(c.nom)}, ${h(c.metier.toLowerCase())} à ${h(c.ville)}.</p></div></section>
-${c.apropos.map((p) => `<section class="point"><div class="texte"><p class="fort">${h(p)}</p></div></section>`).join('\n')}
-<section class="point"><div class="texte"><h2>Mes outils</h2><p>${h([...new Set(projets.flatMap((p) => p.stack))].join(', '))}.</p><p class="liens"><a class="bouton" href="/contact">Me contacter</a><a href="/projets">Voir les projets</a></p></div></section>
+  corps: `${[
+    ['h1', 'Bonjour', `<p class="fort">Je suis ${h(c.nom)}, ${h(c.metier.toLowerCase())} à ${h(c.ville)}.</p><p class="defiler">Faites défiler, la caméra s'envole</p>`],
+    ...c.apropos.map((p) => ['h2', p.titre, `<p class="fort">${h(p.texte)}</p>`]),
+    ['h2', 'Mes outils', `<p class="fort">${h([...new Set(projets.flatMap((p) => p.stack))].join(', '))}.</p>`],
+    ['h2', 'À vous', `<p class="fort">Vous avez fait le tour. Racontez-moi votre projet.</p><p class="liens"><a class="bouton" href="/contact">Me contacter</a><a href="/projets">Voir les projets</a></p>`],
+  ].map(([b, t, x]) => `<section class="chapitre${t === 'Mes outils' ? ' droite' : ''}"><div class="cadre"><${b} class="geant">${ht(t)}</${b}><div class="texte">${x}</div></div></section>`).join('\n')}
 <section class="point"><div class="texte"><h2>Crédits des modèles 3D</h2><p>Personnage et chambre\u00a0: modèles trouvés sur Sketchfab, sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>, modifiés et allégés pour ce site\u00a0: ${c.creditsModeles.map(([t, a, id]) => `<a href="https://sketchfab.com/3d-models/${h(id)}">${h(t)}</a> par ${h(a)}`).join(', ')}. Sur l'ordinateur, le lion vient de <a href="https://game-icons.net">game-icons.net</a>, sous licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr">CC BY 3.0</a>, recoloré.</p></div></section>`,
 });
 await page('contact.html', {

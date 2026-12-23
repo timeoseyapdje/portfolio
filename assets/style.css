@@ -72,6 +72,17 @@ main:focus { outline: none; }
 .suite a:hover .geant { font-stretch: 100%; }
 .suite .geant { transition: font-stretch .35s cubic-bezier(.2, .8, .2, 1); }
 
+/* À propos : un film. Le cadre reste fixe pendant que la caméra vole ; --e va de -1 (au loin) à 1 (passé devant nous), réglé par app.js. */
+.chapitre .geant { font-size: clamp(3.2rem, min(11.5vw, 17svh), 12rem); max-width: 8.5em; }
+.chapitre:first-child .geant { font-size: clamp(3.9rem, min(14.5vw, 22svh), 15.5rem); }
+.droite .fort { font-size: clamp(1.1rem, 1.45vw, 1.4rem); line-height: 1.35; }
+@media (min-width: 820px) { .droite .cadre { padding-left: 66vw; } .droite .geant { max-width: 3.4em; } }
+.avec-3d .chapitre { height: 280vh; height: 280svh; }
+.avec-3d .chapitre:nth-child(6) { height: 130vh; height: 130svh; }
+.avec-3d .chapitre .cadre > * { opacity: var(--o, 1); scale: calc(1 + var(--e, 0) * .22); transform-origin: 0 50%; }
+.avec-3d .chapitre.loin .cadre { pointer-events: none; }
+main.mesure .chapitre .cadre > * { scale: none !important; }
+
 /* Plan du monde */
 .plan { position: relative; z-index: 2; min-height: 100svh; padding: 96px var(--marge) 72px; pointer-events: none; }
 .plan h1 { font: 800 clamp(3rem, 6.4vw, 6.4rem)/.92 "Open Sans", sans-serif; font-stretch: 75%; letter-spacing: -.02em; margin-bottom: 26px; }
@@ -87,11 +98,14 @@ main:focus { outline: none; }
 .visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 main.part :is(.geant, .texte, .plan > *) { opacity: 0; translate: 0 -14px; transition: opacity .24s, translate .24s; }
-main.arrive :is(.ouverture > *, .plan > *, .arret:first-child .cadre > *) { animation: entrer .7s .25s cubic-bezier(.16, 1, .3, 1) backwards; }
+main.arrive :is(.ouverture > *, .plan > *, :is(.arret, .chapitre):first-child .cadre > *) { animation: entrer .7s .25s cubic-bezier(.16, 1, .3, 1) backwards; }
 @keyframes entrer { from { opacity: 0; translate: 0 26px; } }
 
 @media (max-width: 819px) {
   .geant { font-size: clamp(2.3rem, 13.4vw, 7rem); }
+  .chapitre .geant, .chapitre:first-child .geant { font-size: clamp(2.3rem, min(13.4vw, 9svh), 7rem); }
+  .droite .fort { font-size: 1rem; }
+  .avec-3d .chapitre:nth-child(2) .texte { margin-inline: -8px; padding: 16px; border-radius: 16px; background: color-mix(in srgb, var(--papier) 93%, transparent); }
   .cadre, .ouverture { padding: 86px var(--marge) 64px; }
   .texte { max-width: none; gap: 12px; }
   .ouverture .geste { display: none; }
@@ -106,11 +120,13 @@ main.arrive :is(.ouverture > *, .plan > *, .arret:first-child .cadre > *) { anim
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .avec-3d .chapitre { height: 170vh; height: 170svh; }
 }
 /* Téléphone à l'horizontale : le texte à gauche, la scène à droite. */
 @media (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
   .cadre, .ouverture { padding: 72px var(--marge) 16px; gap: 6px; }
   .geant { font-size: min(11vw, 21svh); }
+  .chapitre .geant, .chapitre:first-child .geant { font-size: min(8vw, 17svh); }
   :is(.cadre, .ouverture) .texte { max-width: 44vw; gap: 10px; font-size: .95rem; }
   .cadre .fort, .ouverture .fort { font-size: 1.05rem; }
   .point .texte { width: 46vw; }
