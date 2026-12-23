@@ -1,5 +1,6 @@
 // Les objets du monde, tous modelés en code. Chacun est un groupe posé sur y = 0, face à +z.
-// Un objet peut définir agir(t, a) : t en secondes, a va de 1 à 0 après un clic.
+// Un objet peut définir agir(t, u) : t en secondes pour la vie au repos ; u va de 0 à 1 pendant son animation.
+// La pose est la même à u = 0 et u = 1. `duree` : secondes que dure l'animation.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 
@@ -43,11 +44,18 @@ const souder = (g, ...mobiles) => {
   return g;
 };
 const alea = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+/* Le mouvement : prise d'élan, dépassement, décalage entre les pièces, amorti. */
+const part = (u, d, f) => Math.min(1, Math.max(0, (u - d) / (f - d))); // où en est u entre d et f
+const doux = (x) => x * x * (3 - 2 * x); const sortie = (x) => 1 - (1 - x) ** 3; const entree = (x) => x ** 3;
+const elan = (x) => 1 + 2.9 * (x - 1) ** 3 + 1.9 * (x - 1) ** 2; // dépasse la cible, puis revient
+const onde = (x, tours = 2, amorti = 4) => (x <= 0 || x >= 1 ? 0 : Math.sin(x * Math.PI * 2 * tours) * Math.exp(-amorti * x) * (1 - x)); // secousse qui s'éteint
+const arc = (x) => 4 * x * (1 - x); // un saut
+const ecraser = (o, v) => o.scale.set(1 - v * 0.5, 1 + v, 1 - v * 0.5); // v < 0 : tassé ; v > 0 : étiré
 const toile = (l, H, dessin) => {
   const c = Object.assign(document.createElement('canvas'), { width: l, height: H });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const x = c.getContext('2d'); const tracer = () => { dessin(x, l, H); t.needsUpdate = true; };
-  tracer(); document.fonts?.load('800 condensed 40px "Open Sans"').then(tracer, () => {});
+  t.userData.tracer = tracer; tracer(); document.fonts?.load('800 condensed 40px "Open Sans"').then(tracer, () => {});
   return t;
 };
 const ecrit = (x, texte, taille, cx, cy, couleur = '#fff') => {
@@ -256,14 +264,19 @@ const formeDossier = (l, H, onglet) => {
   s.lineTo(0, r); s.quadraticCurveTo(0, 0, r, 0);
   const g = new THREE.ExtrudeGeometry(s, { depth: 0.018, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 3, curveSegments: 10 }); g.translate(-l / 2, 0, 0); return g;
 };
-function classeur(devant, feuilles) {
+function classeur(devant, feuilles, sceau) {
   const dos = pose(formeDossier(3.1, 2.25, true), kraft(), [0, 0.03, -0.2]); const face = groupe(pose(formeDossier(3.1, 2.2, false), kraft()), devant); face.position.set(0, 0.03, 0.1); face.rotation.x = 0.1;
   const papiers = feuilles.map((c, i) => {
     const o = groupe(bloc(2.95, 2.2, 0.012, '#fbfaf6', [0, 0, 0], [], 0.004), plan(2.93, 2.18, toile(586, 436, (x, l, H) => { x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, l, H); x.fillStyle = c; x.fillRect(34, 40, 150, 110); x.fillStyle = '#33333a'; x.fillRect(210, 44, 210, 20); x.fillStyle = '#b9b7b0'; for (let j = 0; j < 11; j++) x.fillRect(j < 3 ? 210 : 34, 84 + j * 28 + (j > 2 ? 10 : 0), (j < 3 ? 330 : 510) * (0.7 + alea(i * 20 + j) * 0.3), 9); x.fillStyle = '#17171c'; x.fillRect(34, 206, 190 + i * 30, 13); }), [0, 0, 0.0075]));
     o.position.set((i % 2 ? 1 : -1) * 0.03 + i * 0.012, 1.2 + i * 0.012, -0.14 + i * 0.035); o.rotation.z = (alea(i + 5) - 0.5) * 0.03; return o;
   });
-  const g = groupe(dos, face, ...papiers);
-  g.userData.agir = (t, a) => { face.rotation.x = 0.1 + Math.sin(a * Math.PI) * 0.8; papiers.forEach((p, i) => { p.position.y = 1.2 + i * 0.012 + Math.sin(Math.min(1, a * 1.1) * Math.PI) * (0.9 - i * 0.16); }); };
+  const tout = groupe(dos, face, ...papiers); const g = groupe(tout); const z0 = sceau.position.z; g.userData.duree = 3.4;
+  g.userData.agir = (t, u) => { // il se tasse, s'ouvre, les pages jaillissent une à une, puis le tampon frappe
+    const ouvre = elan(part(u, 0.07, 0.24)) * (1 - entree(part(u, 0.6, 0.7))); const frappe = part(u, 0.82, 1); face.rotation.x = 0.1 + ouvre * 1.05 + Math.abs(onde(part(u, 0.7, 0.8), 1.5)) * 0.25;
+    papiers.forEach((p, i) => { const n = papiers.length - 1 - i; const h = elan(part(u, 0.12 + n * 0.035, 0.32 + n * 0.035)) * (1 - entree(part(u, 0.5 + i * 0.02, 0.62 + i * 0.02))); p.position.y = 1.2 + i * 0.012 + h * (0.45 + n * 0.22) + h * Math.sin(t * 3 + i) * 0.03; p.rotation.z = (alea(i + 5) - 0.5) * 0.03 + h * (n - 2) * 0.09; });
+    const leve = doux(part(u, 0.68, 0.78)) * (1 - entree(part(u, 0.8, 0.84))); sceau.position.z = z0 + leve * 0.9; sceau.scale.setScalar(1 + leve * 0.7);
+    ecraser(tout, -0.09 * arc(part(u, 0, 0.1)) + 0.05 * arc(part(u, 0.1, 0.24)) - onde(frappe, 2, 5) * 0.09 * (u > 0.82)); tout.rotation.z = onde(frappe, 3, 5) * 0.05;
+  };
   return g;
 }
 /* Tampon à l'encre rouge, usé par endroits. */
@@ -272,9 +285,9 @@ function dossier(couleurs = []) {
   // sa photo : le portrait en pixels du logo, tenue par un trombone
   const photo = groupe(plan(0.98, 0.98, toile(490, 490, (x, l) => { x.fillStyle = '#e9e7e2'; x.fillRect(0, 0, l, l); for (let i = 0; i < 260; i++) { x.globalAlpha = 0.06; x.fillStyle = i % 2 ? '#777' : '#fff'; x.beginPath(); x.arc(alea(i) * l, alea(i + 300) * l, alea(i + 600) * 40, 0, 7); x.fill(); } x.globalAlpha = 1; PORTRAIT.forEach((r, j) => [...r].forEach((k, i) => { if (k === '#' || k === 'o') { x.fillStyle = k === '#' ? '#1b1b1f' : '#ffffff'; x.fillRect(55 + i * 20, 70 + j * 20, 20.5, 20.5); } })); }), [0, 0, 0.008]), bloc(0.99, 0.99, 0.008, '#f3f1ec', [0, 0, 0], [], 0.002));
   photo.position.set(0.82, 1.66, 0.045); photo.rotation.z = -0.035; const trombone = tube([[0.03, -0.16, 0], [0.03, 0.12, 0], [-0.03, 0.17, 0.004], [-0.09, 0.12, 0], [-0.09, -0.2, 0], [-0.02, -0.27, 0.004], [0.075, -0.2, 0], [0.075, 0.16, 0]].map(([x, y, z]) => [x * 0.9, y, z]), 0.011, mat('#9aa0aa', METAL)); trombone.position.set(0.72, 2.12, 0.065);
-  return classeur(groupe(tampon('TOP SECRET', 1.12, [-0.86, 1.68, 0.032], [0, 0, 0.2]), photo, trombone), couleurs.slice(0, 5));
+  const sceau = tampon('TOP SECRET', 1.12, [-0.86, 1.68, 0.032], [0, 0, 0.2]); return classeur(groupe(sceau, photo, trombone), couleurs.slice(0, 5), sceau);
 }
-const chemise = (couleur) => classeur(groupe(tampon('NOUVEAU', 1.0, [-0.85, 1.6, 0.032], [0, 0, 0.16]), bloc(1.1, 0.5, 0.01, couleur, [0.75, 1.5, 0.035], [], 0.004)), ['#f4f4f4', '#e2e2e2', couleur]);
+const chemise = (couleur, sceau = tampon('NOUVEAU', 1.0, [-0.85, 1.6, 0.032], [0, 0, 0.16])) => classeur(groupe(sceau, bloc(1.1, 0.5, 0.01, couleur, [0.75, 1.5, 0.035], [], 0.004)), ['#f4f4f4', '#e2e2e2', couleur], sceau);
 
 /* ---------- AkwaOne : l'étal de marché ---------- */
 function etal() {
@@ -287,30 +300,32 @@ function etal() {
     const m = i % 3 === 0 ? pose(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 3), c, [-1.12 + i * 0.56, 0.42, 0.57], [Math.PI / 2, 0, 0]) : i % 3 === 1 ? bloc(0.3, 0.3, 0.05, c, [-1.12 + i * 0.56, 0.45, 0.56], [], 0.01) : cyl(0.17, 0.17, 0.05, c, [-1.12 + i * 0.56, 0.45, 0.56], [Math.PI / 2, 0, 0]);
     g.add(m);
   });
+  const festons = [];
   for (let i = 0; i < 8; i++) {
     const c = i % 2 ? '#ffffff' : '#D94F2B'; const x = -1.4 + i * 0.4;
     g.add(bloc(0.4, 0.05, 1.5, c, [x, 2.56, 0.18], [0.3, 0, 0], 0.01));
-    g.add(pose(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 24, 1, false, -Math.PI / 2, Math.PI), c, [x, 2.34, 0.9], [Math.PI / 2, 0, 0]));
+    const f = groupe(pose(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 24, 1, false, -Math.PI / 2, Math.PI), c, [0, 0, 0], [Math.PI / 2, 0, 0])); f.position.set(x, 2.34, 0.9); g.add(f); festons.push(f);
   }
   const fruits = [];
   [['#F28C1E', -0.95], ['#5FA83B', 0], ['#C93A3A', 0.95]].forEach(([c, x0], k) => {
     g.add(bloc(0.82, 0.2, 0.8, '#c98f56', [x0, 1.1, 0.2], [0.12, 0, 0], 0.02));
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
-      const f = boule(0.135, c, [x0 - 0.25 + i * 0.25, 1.27 + (2 - j) * 0.03, -0.05 + j * 0.25]); g.add(f); if (k === 0) fruits.push([f, f.position.clone(), i, j]);
+      const f = boule(0.135, c, [x0 - 0.25 + i * 0.25, 1.27 + (2 - j) * 0.03, -0.05 + j * 0.25]); g.add(f); fruits.push([f, f.position.clone(), k * 3 + i + j * 0.6]);
     }
-    const h = boule(0.135, c, [x0, 1.45, 0.18]); g.add(h); if (k === 0) fruits.push([h, h.position.clone(), 1, 1]);
+    const h = boule(0.135, c, [x0, 1.45, 0.18]); g.add(h); fruits.push([h, h.position.clone(), k * 3 + 1.2, 1]);
   });
-  g.userData.agir = (t, a) => fruits.forEach(([f, p, i, j], n) => {
-    const u = Math.min(1, Math.max(0, (1 - a) * 1.5 - n * 0.05)); const s = a ? Math.sin(u * Math.PI) : 0;
-    f.position.set(p.x + s * (i - 1.6) * 0.5, p.y + s * (0.75 + n * 0.05), p.z + s * 0.9);
-  });
+  souder(g, ...festons, ...fruits.map(([f]) => f)); g.userData.duree = 2.6;
+  g.userData.agir = (t, u) => { // une vague de fruits traverse l'étal, l'auvent se soulève à son passage
+    fruits.forEach(([f, p, rang, sommet]) => { const d = rang * 0.055; const x = part(u, d, d + 0.34); const vol = part(x, 0.16, 0.84); const h = arc(vol); f.position.set(p.x, p.y + h * (sommet ? 1.05 : 0.62), p.z + h * 0.35); f.rotation.x = vol * Math.PI * 2; ecraser(f, -0.3 * arc(part(x, 0, 0.2)) + 0.22 * (vol > 0 && vol < 1) * Math.abs(1 - 2 * vol) - 0.34 * arc(part(x, 0.82, 1))); });
+    festons.forEach((f, i) => { f.rotation.x = Math.sin(t * 1.7 - i * 0.7) * 0.1 - onde(part(u, i * 0.055, i * 0.055 + 0.5), 2, 3) * 0.9; });
+  };
   return g;
 }
 
 /* ---------- Nkap : la calculatrice et ses pièces ---------- */
 function calculatrice() {
   const c = groupe(bloc(1.75, 2.5, 0.42, '#17201b', [0, 1.25, 0], [], 0.16), bloc(1.5, 2.25, 0.1, '#24332b', [0, 1.25, 0.2], [], 0.08));
-  const ecran = toile(512, 170, (x, l, H) => { x.fillStyle = '#c9f7d9'; x.fillRect(0, 0, l, H); x.fillStyle = '#0d3b22'; x.textAlign = 'right'; x.textBaseline = 'middle'; x.font = '800 condensed 109px "Open Sans", sans-serif'; x.fillText('19,25 %', l - 24, H / 2); });
+  let affiche = '19,25 %'; const ecran = toile(512, 170, (x, l, H) => { x.fillStyle = '#c9f7d9'; x.fillRect(0, 0, l, H); x.fillStyle = '#0d3b22'; x.textAlign = 'right'; x.textBaseline = 'middle'; x.font = '800 condensed 109px "Open Sans", sans-serif'; x.fillText(affiche, l - 24, H / 2); });
   c.add(plan(1.3, 0.44, ecran, [0, 2, 0.265]));
   const touches = [];
   for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
@@ -322,9 +337,9 @@ function calculatrice() {
   }), [0, 0, 0]));
   ticket.children[0].material.side = THREE.DoubleSide; ticket.position.set(0, 1.9, -0.05); c.add(ticket);
   c.position.set(-0.1, 0.02, 0); c.rotation.set(-0.12, 0.12, 0);
-  const g = groupe(c); const or = mat('#FFC83D', METAL);
-  [[1.25, 6, 0.35], [1.7, 3, -0.15], [1.45, 2, 0.95]].forEach(([x, n, z]) => { for (let i = 0; i < n; i++) g.add(cyl(0.3, 0.3, 0.1, or, [x + Math.sin(i * 7) * 0.025, 0.06 + i * 0.115, z + Math.cos(i * 5) * 0.025])); });
-  g.add(cyl(0.3, 0.3, 0.1, or, [-1.35, 0.32, 0.45], [1.25, 0, 0.3]));
+  const g = groupe(c); const or = mat('#FFC83D', METAL); const pieces = [];
+  [[1.25, 6, 0.35], [1.7, 3, -0.15], [1.45, 2, 0.95]].forEach(([x, n, z]) => { for (let i = 0; i < n; i++) { const p = cyl(0.3, 0.3, 0.1, or, [x + Math.sin(i * 7) * 0.025, 0.06 + i * 0.115, z + Math.cos(i * 5) * 0.025]); g.add(p); pieces.push([p, p.position.y, i]); } });
+  const lancee = groupe(cyl(0.3, 0.3, 0.1, or, [0, 0, 0], [1.25, 0, 0.3])); lancee.position.set(-1.35, 0.32, 0.45); g.add(lancee);
   // Le tableau de bord, avec des chiffres fictifs.
   const tableau = groupe(bloc(2.3, 1.6, 0.1, '#17201b', [0, 0, 0], [], 0.08), plan(2.12, 1.42, toile(848, 568, (x, l, H) => {
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, l, H); x.fillStyle = '#111113'; x.textAlign = 'left'; x.textBaseline = 'middle';
@@ -333,10 +348,15 @@ function calculatrice() {
   }), [0, 0, 0.056]));
   const barres = [0.32, 0.44, 0.38, 0.58, 0.66, 0.84].map((v, i) => { const b = groupe(bloc(0.2, v, 0.1, i === 5 ? '#F2B94E' : '#21c45d', [0, v / 2, 0], [], 0.02)); b.position.set(-0.82 + i * 0.33, -0.59, 0.1); tableau.add(b); return b; });
   tableau.position.set(1.5, 1.95, -0.75); tableau.rotation.set(-0.08, -0.22, 0); g.add(tableau, cyl(0.05, 0.05, 1.4, '#17201b', [1.5, 0.7, -0.85]), cyl(0.42, 0.46, 0.07, '#17201b', [1.5, 0.04, -0.85]));
-  g.userData.agir = (t, a) => {
-    barres.forEach((b, i) => { b.scale.y = a ? Math.max(0.02, 1 - (1 - Math.min(1, Math.max(0, (1 - a) * 2.2 - i * 0.17))) ** 3) : 1; });
-    ticket.position.y = 1.9 + Math.sin(Math.min(1, a * 1.15) * Math.PI) * 1.25;
-    touches.forEach((k, i) => { k.position.z = 0.29 - (a && Math.floor((1 - a) * 26) % 16 === (i * 7) % 16 ? 0.07 : 0); });
+  g.userData.duree = 3.2; const afficher = (v) => { if (v !== affiche) { affiche = v; ecran.userData.tracer(); } };
+  g.userData.agir = (t, u) => { // on tape, le total défile, le ticket sort par à-coups, les barres poussent, la pièce saute
+    const frappe = Math.floor(part(u, 0, 0.4) * 9.99); const dans = (part(u, 0, 0.4) * 9.99) % 1; const tape = u > 0 && u < 0.4;
+    touches.forEach((k, i) => { k.position.z = 0.29 - (tape && i === (frappe * 7 + 3) % 16 ? 0.085 * arc(dans) : 0); }); afficher(u > 0 && u < 0.46 ? `${(19.25 * sortie(part(u, 0, 0.46))).toFixed(2).replace('.', ',')} %` : '19,25 %');
+    const n = part(u, 0.36, 0.6) * 6; const crans = (Math.floor(n) + elan(part(n % 1, 0, 0.7))) / 6; ticket.position.y = 1.9 + (u < 0.6 ? crans * (n > 0) : 1 - doux(part(u, 0.84, 1))) * 1.25; ticket.rotation.z = onde(part(u, 0.6, 0.85), 2, 3) * 0.12;
+    barres.forEach((b, i) => { b.scale.y = u > 0 && u < 1 ? Math.max(0.02, 1 - doux(part(u, i * 0.015, 0.1 + i * 0.015)), elan(part(u, 0.4 + i * 0.045, 0.6 + i * 0.045))) : 1; });
+    const saut = part(u, 0.5, 0.8); lancee.position.y = 0.32 + arc(saut) * 2.1 + Math.abs(onde(part(u, 0.8, 1), 1.5)) * 0.3; lancee.rotation.set(sortie(saut) * Math.PI * 6, 0, Math.sin(t * 1.4) * 0.08);
+    pieces.forEach(([p, y, i]) => { p.position.y = y + arc(part(u, 0.55 + i * 0.025, 0.75 + i * 0.025)) * (0.1 + i * 0.09); });
+    c.position.y = 0.02 - (tape ? arc(dans) * 0.025 : 0); c.rotation.z = onde(part(u, 0.6, 0.9), 2, 4) * 0.04;
   };
   return g;
 }
@@ -358,11 +378,13 @@ function carte() {
     const pts = []; for (let i = 0; i <= 120; i++) { const p = courbe.getPoint(i / 120); const w = i * 0.55 + ph; pts.push([p.x + Math.cos(w) * 0.06, p.y + Math.sin(w) * 0.06, p.z + Math.cos(w) * 0.03]); }
     const m = pose(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 300, 0.045, 8), c); g.add(m);
   });
-  g.add(bloc(0.42, 0.55, 0.42, '#2f9e62', [-1.95, 1.05, 0.15], [], 0.05), cyl(0.07, 0.07, 0.04, gris, [-2.03, 1.33, 0.15]), cyl(0.07, 0.07, 0.04, gris, [-1.86, 1.33, 0.15]));
+  const borne = groupe(bloc(0.42, 0.55, 0.42, '#2f9e62', [0, 0, 0], [], 0.05), cyl(0.07, 0.07, 0.04, gris, [-0.08, 0.28, 0]), cyl(0.07, 0.07, 0.04, gris, [0.09, 0.28, 0])); borne.position.set(-1.95, 1.05, 0.15); g.add(borne);
   const bits = Array.from({ length: 6 }, () => { const b = bloc(0.17, 0.17, 0.17, new THREE.MeshStandardMaterial({ color: '#fff37a', emissive: '#ffe600', emissiveIntensity: 0.9 }), [0, 0, 0], [], 0.03); b.visible = false; g.add(b); return b; });
-  g.userData.agir = (t, a) => {
-    leds.forEach((l, i) => { l.material.emissiveIntensity = a ? (Math.floor(t * 14 + i * 1.7) % 3 === 0 ? 2.4 : 0.2) : 0.35 + 0.35 * Math.sin(t * 2 + i * 2); });
-    bits.forEach((b, i) => { const u = (1 - a) * 1.7 - i * 0.12; b.visible = a > 0 && u > 0 && u < 1; if (b.visible) { courbe.getPoint(u, b.position); b.rotation.set(t * 4, t * 3, 0); } });
+  souder(pcb, etiquette, ...leds); g.userData.duree = 2.8; const devant = new THREE.Vector3();
+  g.userData.agir = (t, u) => { // les octets filent dans le câble et la borne les avale un par un
+    const envoi = u > 0 && u < 0.85; leds.forEach((l, i) => { const v = envoi ? Math.max(0, Math.sin(u * 60 - i * 1.6)) : 0.25 + 0.25 * Math.sin(t * 2 + i * 2); l.material.emissiveIntensity = 0.15 + v * 2.2; l.scale.setScalar(1 + (envoi ? v * 0.35 : 0)); }); let avale = 0;
+    bits.forEach((b, i) => { const x = part(u, 0.06 + i * 0.075, 0.42 + i * 0.075); b.visible = x > 0 && x < 1; avale += arc(part(u, 0.4 + i * 0.075, 0.5 + i * 0.075)); if (!b.visible) return; const v = doux(x); courbe.getPoint(v, b.position); courbe.getPoint(Math.min(1, v + 0.02), devant); b.parent.localToWorld(devant); b.lookAt(devant); const vit = arc(x); b.scale.set(1 - vit * 0.35, 1 - vit * 0.35, 1 + vit * 1.6); });
+    borne.scale.setScalar(1 + avale * 0.3); borne.position.y = 1.05 + onde(part(u, 0.84, 1), 2, 3) * 0.2; pcb.position.y = 1.55 + Math.sin(t * 1.3) * 0.035 - onde(part(u, 0, 0.35), 1.5, 3) * 0.22; pcb.rotation.x = 0.75 + onde(part(u, 0, 0.4), 2, 3) * 0.14;
   };
   return g;
 }
@@ -371,7 +393,7 @@ function carte() {
 function chrono() {
   const acier = mat('#dfe5f2', METAL); const c = groupe(
     cyl(1.15, 1.15, 0.4, '#2349b8', [0, 0, 0], [Math.PI / 2, 0, 0], 72), tore(1.13, 0.11, acier, [0, 0, 0.18]), tore(1.13, 0.08, acier, [0, 0, -0.18]),
-    cyl(0.17, 0.17, 0.3, acier, [0, 1.3, 0]), cyl(0.24, 0.24, 0.2, '#D94F2B', [0, 1.52, 0]), tore(0.3, 0.05, acier, [0, 1.78, 0]),
+    cyl(0.17, 0.17, 0.3, acier, [0, 1.3, 0]),
     cyl(0.1, 0.1, 0.3, acier, [0.85, 0.98, 0], [0, 0, -0.72]), cyl(0.14, 0.14, 0.13, '#D94F2B', [0.97, 1.11, 0], [0, 0, -0.72]),
   );
   const cadran = pose(new THREE.CircleGeometry(1.06, 72), new THREE.MeshStandardMaterial({ roughness: 0.6, map: toile(768, 768, (x, l) => {
@@ -380,11 +402,17 @@ function chrono() {
     x.restore(); ecrit(x, '990', 128, l / 2, l * 0.7, '#2F5FDB');
   }) }), [0, 0, 0.21]);
   const aiguille = groupe(bloc(0.06, 0.95, 0.04, '#D94F2B', [0, 0.34, 0], [], 0.02), cyl(0.11, 0.11, 0.06, NOIR, [0, 0, 0], [Math.PI / 2, 0, 0])); aiguille.position.z = 0.26;
-  c.add(cadran, aiguille); c.position.set(0, 1.62, 0); c.rotation.set(-0.12, -0.2, 0.08);
+  const poussoir = cyl(0.24, 0.24, 0.2, '#D94F2B', [0, 1.52, 0]); const anneau = groupe(tore(0.3, 0.05, acier, [0, 0.2, 0])); anneau.position.y = 1.58; c.add(cadran, aiguille, poussoir, anneau); c.position.set(0, 1.62, 0); c.rotation.set(-0.12, -0.2, 0.08);
   const g = groupe(c); // socle : deux manuels
   g.add(bloc(2.1, 0.22, 1.3, '#ffffff', [0, 0.13, 0], [0, 0.12, 0], 0.03), bloc(2.18, 0.05, 1.36, '#D94F2B', [0, 0.26, 0], [0, 0.12, 0], 0.02), bloc(1.8, 0.2, 1.15, '#ffffff', [0.05, 0.38, 0], [0, -0.1, 0], 0.03), bloc(1.88, 0.05, 1.2, '#17307a', [0.05, 0.5, 0], [0, -0.1, 0], 0.02));
   c.position.y = 1.72;
-  g.userData.agir = (t, a) => { aiguille.rotation.z = -(Math.floor(t * 4) / 4) * (Math.PI / 30) - (1 - (1 - a) ** 3) * (a ? 1 : 0) * -Math.PI * 6; c.rotation.z = 0.08 + (a > 0.7 ? Math.sin(t * 60) * 0.04 : 0); };
+  souder(c, aiguille, poussoir, anneau); g.userData.duree = 3;
+  g.userData.agir = (t, u) => { // on presse le bouton, l'aiguille s'emballe, il sonne et saute sur place
+    const tic = Math.floor(t) + elan(part(t % 1, 0, 0.22)); aiguille.rotation.z = -tic * (Math.PI / 30) + 0.35 * arc(part(u, 0.04, 0.2)) - doux(part(u, 0.12, 0.6)) * Math.PI * 8;
+    poussoir.position.y = 1.52 - 0.11 * arc(part(u, 0, 0.12)); const sonne = part(u, 0.6, 0.86); const f = sonne > 0 && sonne < 1 ? 1 : 0; const bond = (sonne * 3) % 1;
+    c.position.y = 1.72 + f * arc(bond) * 0.42 * (1 - sonne * 0.6); c.rotation.z = 0.08 + f * Math.sin(u * 420) * 0.07 + onde(part(u, 0.86, 1), 2, 3) * 0.12; anneau.rotation.z = Math.sin(t * 1.2) * 0.04 + f * Math.sin(u * 300) * 0.5 + onde(part(u, 0.86, 1), 3, 2) * 0.6;
+    ecraser(c, -0.07 * arc(part(u, 0, 0.12)) + (f ? (bond < 0.12 || bond > 0.88 ? -0.09 : 0.04) : 0));
+  };
   return g;
 }
 
@@ -394,12 +422,22 @@ function bobine() {
   for (let i = 0; i < 17; i++) b.add(tore(0.68, 0.062, i % 6 < 3 ? '#1b4f8f' : '#2b67b3', [0, 0.32 + i * 0.105, 0], [Math.PI / 2 + 0.03, 0, 0]));
   const g = groupe(b); const acier = mat('#e9edf2', METAL);
   const aig = groupe(pose(new THREE.ConeGeometry(0.055, 2.3, 16), acier, [0, -1.15, 0], [Math.PI, 0, 0]), pose(new THREE.TorusGeometry(0.1, 0.035, 10, 28), acier, [0, 0.12, 0])); aig.children[1].scale.y = 1.8; aig.position.set(1.7, 2.35, 0.35); aig.rotation.z = -0.22; g.add(aig);
-  g.add(tube([[0.68, 1.1, 0.25], [1.1, 0.5, 0.7], [0.5, 0.1, 1.2], [-0.4, 0.08, 1.25], [0.2, 0.08, 1.6], [1.4, 0.3, 1.2], [2.1, 1.5, 0.6], [1.73, 2.47, 0.35], [1.35, 2.75, 0.2], [1.1, 2.6, 0.5]], 0.035, '#1b4f8f'));
+  /* le fil suit l'aiguille */
+  const fil = tube([[0, 0, 0], [0, 1, 0]], 0.035, '#1b4f8f'); g.add(fil); const chas = new THREE.Vector3(); const dernier = new THREE.Vector3();
+  const suivre = () => { chas.set(0, 0.12, 0).applyEuler(aig.rotation).add(aig.position); if (chas.distanceToSquared(dernier) < 1e-5) return; dernier.copy(chas); const { x, y, z } = chas; fil.geometry.dispose(); fil.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.68, 1.1, 0.25], [1.1, 0.5, 0.7], [0.9, 0.1, 1.25], [x * 0.4 + 0.9, 0.12, z * 0.5 + 1.3], [x + 0.5, y * 0.55, z + 0.25], [x, y, z], [x - 0.38, y + 0.28, z - 0.15], [x - 0.62, y + 0.12, z + 0.15]].map((q) => new THREE.Vector3(...q))), 64, 0.035, 8); };
   // chute de wax
   const wax = toile(512, 512, (x, l) => { x.fillStyle = '#F2B94E'; x.fillRect(0, 0, l, l); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const X = 64 + i * 128, Y = 64 + j * 128; [['#8c2f1b', 58], ['#F2B94E', 44], ['#1b4f8f', 34], ['#ffffff', 14]].forEach(([c, r]) => { x.fillStyle = c; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); }); } });
   const geo = new THREE.PlaneGeometry(2.4, 1.9, 40, 30); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.05 + 0.05 * Math.sin(p.getX(i) * 5 + p.getY(i) * 2) ** 2); geo.computeVertexNormals();
   g.add(pose(geo, new THREE.MeshStandardMaterial({ map: wax, side: THREE.DoubleSide, roughness: 0.8 }), [-0.75, 0.02, 0.75], [-Math.PI / 2, 0, 0.35])); b.position.y = 0.07;
-  g.userData.agir = (t, a) => { b.rotation.y = -((1 - a) ** 2) * (a ? 1 : 0) * Math.PI * 4; aig.position.y = 2.35 + Math.sin(a * Math.PI * 6) * 0.35 * a; };
+  const POINTS = 5; const base = (q) => [-0.51 + q * 0.94, 1.41 - q * 0.34]; const points = Array.from({ length: POINTS }, (_, i) => { const [x, z] = base(0.8 - i * 0.36); const q = pose(new THREE.CapsuleGeometry(0.035, 0.16, 4, 10), '#ffffff', [x, 0.13, z], [Math.PI / 2, 0, Math.PI / 2 - 0.35]); q.rotation.set(0, 0.35, Math.PI / 2); g.add(q); return q; });
+  g.userData.duree = 3.6; const A0 = [1.7, 0.35];
+  g.userData.agir = (t, u) => { // l'aiguille coud une ligne de points, la bobine se déroule à chaque tirage
+    const va = doux(part(u, 0.03, 0.17)); const rev = doux(part(u, 0.8, 0.96)); const n = part(u, 0.17, 0.8) * POINTS; const i = Math.min(POINTS - 1, Math.floor(n)); const f = n - i; const [x, z] = base(0.8 - (i + (i < POINTS - 1 ? doux(part(f, 0.5, 1)) : 0)) * 0.36);
+    const w = va * (1 - rev); const pique = u > 0.17 && u < 0.8 ? arc(part(f, 0, 0.5)) : 0; const leve = arc(part(u, 0.03, 0.17)) * 0.5 + arc(part(u, 0.8, 0.96)) * 0.5;
+    aig.position.set(A0[0] + (x - A0[0]) * w, 2.35 + w * 0.32 - pique * 0.75 + leve + Math.sin(t * 1.5) * 0.02 * (1 - w), A0[1] + (z - A0[1]) * w); aig.rotation.z = -0.22 + w * 0.12 + (u > 0.17 && u < 0.8 ? arc(part(f, 0.5, 1)) * 0.22 : 0); suivre();
+    points.forEach((q, k) => { const v = elan(part(n, k + 0.35, k + 0.8)) * (1 - entree(part(u, 0.9 + k * 0.015, 0.94 + k * 0.015))); q.visible = u > 0 && u < 1 && v > 0.01; q.scale.setScalar(Math.max(0.01, v)); });
+    b.rotation.y = -(i + elan(part(f, 0.45, 0.95))) * (u > 0.17) * (Math.PI * 2 / POINTS) * (u < 1);
+  };
   return g;
 }
 
@@ -442,23 +480,33 @@ function scooter() {
   /* le colis */
   const carton = mat('#D9A866', { roughness: 0.9 }); const colis = groupe(bloc(0.92, 0.72, 0.8, carton, [0, 0, 0], [], 0.015), bloc(0.93, 0.73, 0.1, mat('#A9743A', { roughness: 0.5 }), [0, 0, 0], [], 0.01), bloc(0.1, 0.73, 0.81, mat('#A9743A', { roughness: 0.5 }), [0.14, 0, 0], [], 0.01),
     ...[1, -1].map((c) => plan(0.3, 0.24, toile(300, 240, (x, l, H) => { x.fillStyle = '#fff'; x.fillRect(0, 0, l, H); ecrit(x, 'ShopLink', 50, l / 2, 60, '#111'); x.fillStyle = '#111'; for (let i = 0; i < 34; i++) x.fillRect(40 + i * 6.5, 110, alea(i) * 5 + 1, 90); }), [-0.24, 0.05, c * 0.4015], [0, c > 0 ? 0 : Math.PI, 0])));
-  colis.position.set(-1.2, 1.82, 0); s.add(colis); souder(s, r1, r2);
-  const pivot = groupe(s); pivot.rotation.y = -0.5; const g = groupe(pivot);
-  g.userData.agir = (t, a) => {
-    const u = 1 - a; let x = 0; if (a) x = u < 0.5 ? (u * 2) ** 2.5 * 9 : -((2 - u * 2) ** 2.5 * 9);
-    s.position.x = x; s.rotation.z = a && u < 0.2 ? Math.sin(u * 5 * Math.PI) * 0.2 : 0; s.position.y = a ? Math.abs(Math.sin(t * 22)) * 0.025 : 0; r1.rotation.z = r2.rotation.z = -x / 0.45;
+  colis.position.set(-1.2, 1.82, 0); s.add(colis); souder(colis); souder(s, r1, r2, colis);
+  const fumee = Array.from({ length: 9 }, (_, i) => { const p = boule(0.17, new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, roughness: 1 }), [0, 0, 0]); p.castShadow = false; p.visible = false; return p; });
+  const pivot = groupe(s, ...fumee); pivot.rotation.y = -0.5; const g = groupe(pivot); g.userData.duree = 3.2;
+  g.userData.agir = (t, u) => { // il recule, cabre, file, revient de l'autre côté, freine en plongeant ; le colis suit avec retard
+    const recul = doux(part(u, 0, 0.12)); const file = entree(part(u, 0.12, 0.42)); const revient = u >= 0.46; const x = revient ? -11 * (1 - sortie(part(u, 0.46, 0.8))) : -0.3 * recul + 11.3 * file;
+    const cabre = arc(part(u, 0.1, 0.4)) * 0.42; const plonge = arc(part(u, 0.68, 0.84)) * -0.1 + onde(part(u, 0.8, 1), 2, 3) * 0.08; const roul = u > 0.12 && u < 0.78 ? Math.abs(Math.sin(u * 190)) * 0.02 : 0;
+    s.visible = !(u > 0.42 && u < 0.46); s.position.set(x, cabre * 0.95 + roul - 0.03 * arc(part(u, 0, 0.14)), 0); s.rotation.z = cabre + plonge; r1.rotation.z = r2.rotation.z = -x / 0.45;
+    colis.rotation.z = arc(part(u, 0.12, 0.42)) * 0.12 - arc(part(u, 0.7, 0.86)) * 0.16 + onde(part(u, 0.84, 1), 2.5, 3) * 0.12; colis.position.y = 1.82 + arc(part(u, 0.8, 0.9)) * 0.12;
+    fumee.forEach((p, i) => { const v = part(u, 0.1 + i * 0.012, 0.36 + i * 0.012); const w = part(u, 0.7 + i * 0.01, 0.92 + i * 0.01); const q = v > 0 && v < 1 ? v : i % 3 === 0 && w > 0 && w < 1 ? w : 0; p.visible = q > 0; if (!q) return; p.position.set(-1.35 - i * 0.07 - q * (0.5 + alea(i) * 0.8), 0.15 + q * (0.25 + alea(i + 20) * 0.6), (alea(i + 40) - 0.5) * 0.7); p.scale.setScalar(0.4 + sortie(q) * (0.9 + alea(i) * 0.7)); p.material.opacity = 0.8 * (1 - q); });
   };
   return g;
 }
 
 /* ---------- Colco : le cartable ---------- */
 function cartable() {
-  const cuir = '#8C5836'; const g = groupe(bloc(2.2, 1.75, 0.85, cuir, [0, 0.95, 0], [], 0.16), bloc(1.75, 0.75, 0.22, '#a56a43', [0, 0.52, 0.47], [], 0.08));
+  const cuir = '#8C5836'; const sac = groupe(bloc(2.2, 1.75, 0.85, cuir, [0, 0.95, 0], [], 0.16), bloc(1.75, 0.75, 0.22, '#a56a43', [0, 0.52, 0.47], [], 0.08));
   const rabat = groupe(bloc(2.26, 1.02, 0.1, '#2b67a8', [0, -0.46, 0.05], [], 0.05), ...[-0.6, 0.6].map((x) => bloc(0.2, 1.12, 0.05, '#D9A441', [x, -0.52, 0.11], [], 0.02)), ...[-0.6, 0.6].map((x) => bloc(0.3, 0.2, 0.08, mat('#F2D27A', METAL), [x, -1, 0.13], [], 0.03)));
-  rabat.position.set(0, 1.8, 0.42); g.add(rabat, bloc(2.26, 0.1, 0.9, '#2b67a8', [0, 1.82, 0], [], 0.05), tore(0.36, 0.06, '#D9A441', [0, 1.86, 0], [], Math.PI));
-  const contenu = groupe(bloc(0.55, 1.2, 0.12, '#D94F2B', [-0.6, 0, 0], [0, 0, 0.08], 0.02), bloc(0.6, 1.15, 0.12, '#ffffff', [-0.05, 0, -0.1], [0, 0, -0.05], 0.02), cyl(0.07, 0.07, 1.2, '#F2B94E', [0.45, 0.05, 0], [0, 0, -0.12], 6), pose(new THREE.ConeGeometry(0.07, 0.2, 6), '#f3dcb8', [0.53, 0.74, 0], [0, 0, -0.12]), bloc(0.2, 1.3, 0.04, '#8FD3EA', [0.75, 0, 0.05], [0, 0, -0.16], 0.01));
-  contenu.position.y = 1.05; contenu.visible = false; g.add(contenu);
-  g.userData.agir = (t, a) => { const s = Math.sin(Math.min(1, a * 1.1) * Math.PI); contenu.visible = a > 0; contenu.position.y = 1.05 + s * 1.15; rabat.rotation.x = -s * 2.1; };
+  rabat.position.set(0, 1.8, 0.42); sac.add(rabat, bloc(2.26, 0.1, 0.9, '#2b67a8', [0, 1.82, 0], [], 0.05), tore(0.36, 0.06, '#D9A441', [0, 1.86, 0], [], Math.PI));
+  const crayon = groupe(cyl(0.07, 0.07, 1.2, '#F2B94E', [0, 0, 0], [], 6), pose(new THREE.ConeGeometry(0.07, 0.2, 6), '#f3dcb8', [0, 0.7, 0])); crayon.position.set(0.45, 0.05, 0); crayon.rotation.z = -0.12;
+  const contenu = groupe(bloc(0.55, 1.2, 0.12, '#D94F2B', [-0.6, 0, 0], [0, 0, 0.08], 0.02), bloc(0.6, 1.15, 0.12, '#ffffff', [-0.05, 0, -0.1], [0, 0, -0.05], 0.02), crayon, bloc(0.2, 1.3, 0.04, '#8FD3EA', [0.75, 0, 0.05], [0, 0, -0.16], 0.01));
+  contenu.position.y = 1.05; contenu.visible = false; sac.add(contenu); const g = groupe(sac);
+  const affaires = contenu.children.map((o) => [o, o.position.clone(), o.rotation.z]); g.userData.duree = 3;
+  g.userData.agir = (t, u) => { // il gigote, le rabat claque, les affaires jaillissent en éventail puis replongent
+    const gigote = part(u, 0, 0.16); const ouvre = elan(part(u, 0.15, 0.3)) * (1 - entree(part(u, 0.78, 0.86))); contenu.visible = u > 0.15 && u < 0.84; rabat.rotation.x = -ouvre * 2.1 - Math.abs(onde(part(u, 0.86, 1), 1.5, 3)) * 0.3;
+    affaires.forEach(([o, p, rz], i) => { const h = elan(part(u, 0.18 + i * 0.035, 0.4 + i * 0.035)) * (1 - entree(part(u, 0.62 + i * 0.025, 0.76 + i * 0.025))); const c = i - 1.5; o.position.set(p.x + h * c * 0.32, p.y + h * (1.3 + (i % 2) * 0.25) + h * Math.sin(t * 2.6 + i * 1.7) * 0.05, p.z + h * 0.1); o.rotation.set(0, sortie(part(u, 0.18 + i * 0.035, 0.55)) * Math.PI * 2 * (u < 0.84), rz - h * c * 0.16); });
+    sac.rotation.z = (gigote > 0 && gigote < 1 ? Math.sin(gigote * 30) * 0.05 : 0) + onde(part(u, 0.86, 1), 2, 3) * 0.05; ecraser(sac, -0.12 * arc(part(u, 0.1, 0.2)) + 0.09 * arc(part(u, 0.18, 0.34)) - 0.1 * arc(part(u, 0.82, 0.92)));
+  };
   return g;
 }
 
@@ -523,10 +571,14 @@ function boite() {
   const cachet = groupe(cyl(0.088, 0.096, 0.03, '#B3122B', [0, 0, 0], [Math.PI / 2, 0, 0], 24), tore(0.066, 0.009, '#d6243f', [0, 0, 0.016]), boule(0.02, '#d6243f', [0, 0.016, 0.016]), boule(0.027, '#d6243f', [0, -0.018, 0.014]), ...[-1, 1].flatMap((c) => [0.03, 0.005, -0.022].map((y, i) => tube([[0, y * 0.5, 0.017], [c * 0.034, y + 0.012 * (1 - i), 0.02], [c * 0.048, y + 0.026 * (1 - i), 0.017]], 0.005, '#d6243f')))); cachet.position.set(0, -0.045, 0.045);
   const lettre = groupe(bloc(l, H, 0.024, papier, [0, 0, 0], [], 0.01), plan(l - 0.012, H - 0.012, devant, [0, 0, 0.0135]), plan(l - 0.012, H - 0.012, dos, [0, 0, -0.0135], [0, Math.PI, 0]), rabat, cachet);
   const g = groupe(b, pied, lettre); const fente = new THREE.Vector3(-0.21, 2.23, 0.52); const depart = new THREE.Vector3(1.28, 2.55, 0.75);
-  g.userData.agir = (t, a) => {
-    const v = a ? 1 - a : 0; const u = Math.min(1, v / 0.42); const e = u * u * (3 - 2 * u); lettre.visible = v < 0.42 || a === 0;
-    lettre.position.lerpVectors(depart, fente, e); lettre.position.y += Math.sin(e * Math.PI) * 0.45 + Math.sin(t * 1.6) * 0.06 * (1 - e); lettre.rotation.set(-0.08 - e * 1.4, -0.35 + Math.sin(t * 0.8) * 0.25 * (1 - e), 0.14 * (1 - e)); lettre.scale.setScalar(1 - Math.max(0, e - 0.75) * 2.4);
-    const o = Math.max(0, Math.min(1, (v - 0.42) / 0.16)) * Math.min(1, a / 0.14); porte.rotation.y = -(o * o * (3 - 2 * o)) * 1.9;
+  const envois = Array.from({ length: 7 }, (_, i) => { const p = groupe(bloc(0.3, 0.2, 0.012, papier, [0, 0, 0], [], 0.004), plan(0.29, 0.19, devant, [0, 0, 0.008])); p.visible = false; g.add(p); return p; }); g.userData.duree = 3.6;
+  g.userData.agir = (t, u) => { // la lettre prend son élan, plonge dans la fente ; la boîte avale, puis la porte s'ouvre et le courrier s'envole
+    const e = doux(part(u, 0.08, 0.3)); const recul = arc(part(u, 0, 0.12)); const retour = part(u, 0.88, 1); lettre.visible = u < 0.3 || u > 0.88;
+    lettre.position.lerpVectors(depart, fente, u > 0.88 ? 0 : e); lettre.position.x += recul * 0.25; lettre.position.y += (u > 0.88 ? 0 : arc(e) * 0.75) + Math.sin(t * 1.6) * 0.06 * (1 - e * (u < 0.88)); const w = u > 0.88 ? 0 : e;
+    lettre.rotation.set(-0.08 - w * 1.4, -0.35 + Math.sin(t * 0.8) * 0.25 * (1 - w) + doux(part(u, 0.08, 0.24)) * Math.PI * 2 * (u < 0.88), 0.14 * (1 - w) + recul * 0.3); lettre.scale.setScalar(u > 0.88 ? Math.max(0.01, elan(retour)) : 1 - part(w, 0.75, 1) * 0.6);
+    const avale = part(u, 0.29, 0.46); ecraser(b, -0.16 * arc(part(avale, 0, 0.4)) + 0.12 * arc(part(avale, 0.35, 0.75)) - 0.05 * arc(part(avale, 0.7, 1)) + onde(part(u, 0.46, 0.6), 2, 3) * 0.05 - 0.05 * arc(part(u, 0.82, 0.88)));
+    porte.rotation.y = -(elan(part(u, 0.46, 0.6)) * (1 - entree(part(u, 0.76, 0.84)))) * 1.9 - Math.abs(onde(part(u, 0.84, 0.95), 1.5, 3)) * 0.25;
+    envois.forEach((p, i) => { const v = part(u, 0.49 + i * 0.018, 0.78 + i * 0.018); p.visible = v > 0 && v < 1; if (!p.visible) return; const q = sortie(v); p.position.set(0.1 + q * (0.5 + alea(i) * 1.5), 1.35 + q * (0.5 + alea(i + 10) * 1.5) - v * v * 0.7, 0.75 + q * (0.5 + alea(i + 20) * 0.9)); p.rotation.set(v * 5 * (i % 2 ? 1 : -1), v * 6 + i, Math.sin(v * 9 + i) * 0.5); p.scale.setScalar(Math.min(1, v * 6) * (1 - entree(v))); });
   };
   return g;
 }
@@ -534,7 +586,7 @@ function boite() {
 /* ---------- Contact : un coin de sa chambre, avec le bureau de joueur, les affiches et les baskets ---------- */
 function chambre() {
   const g = groupe(); const boiteL = boite(); boiteL.scale.setScalar(0.7); boiteL.position.set(-2.0, 0, 0.75);
-  const noir = mat('#17171c', { roughness: 0.5 }); const lum = (c, i = 1) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: i, roughness: 0.4 }); const ecran = (l, H, t, pos, rot) => { const o = pose(new THREE.PlaneGeometry(l, H), new THREE.MeshBasicMaterial({ map: t }), pos, rot); o.castShadow = false; return o; };
+  const noir = mat('#17171c', { roughness: 0.5 }); const lampes = []; const lum = (c, i = 1) => { const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: i, roughness: 0.4 }); lampes.push([m, i]); return m; }; const ecran = (l, H, t, pos, rot) => { const o = pose(new THREE.PlaneGeometry(l, H), new THREE.MeshBasicMaterial({ map: t }), pos, rot); o.castShadow = false; return o; };
   const mur = mat('#3B3568', { roughness: 0.95 }); const fixe = groupe(bloc(6.1, 3.5, 0.12, mur, [0.3, 1.75, -1.25], [], 0.02), bloc(0.12, 3.5, 1.5, mur, [-2.69, 1.75, -0.5], [], 0.02), bloc(5.9, 0.12, 0.05, '#ffffff', [0.33, 0.08, -1.17], [], 0.01), bloc(6.1, 0.05, 3.1, mat('#C98F5B', { roughness: 0.8 }), [0.3, -0.02, 0.24], [], 0.02), ...[-0.9, -0.3, 0.3, 0.9, 1.5].map((z) => bloc(6.0, 0.004, 0.012, '#8f5f38', [0.3, 0.006, z], [], 0.001)), cyl(1.05, 1.05, 0.02, '#E3122B', [0.55, 0.012, 0.75], [], 64), cyl(0.9, 0.9, 0.024, '#17171c', [0.55, 0.013, 0.75], [], 64));
   /* le bureau */
   fixe.add(bloc(2.5, 0.07, 0.78, noir, [0.45, 0.92, -0.76], [], 0.025), bloc(2.5, 0.025, 0.02, lum('#FF2E88', 0.9), [0.45, 0.9, -0.365], [], 0.008), ...[-0.68, 1.58].flatMap((x) => [bloc(0.09, 0.9, 0.09, ROUGE, [x, 0.46, -0.76], [], 0.02), bloc(0.1, 0.06, 0.7, noir, [x, 0.03, -0.76], [], 0.02)]), bloc(2.0, 0.03, 0.02, lum('#6A5CFF'), [0.45, 1.02, -1.17], [], 0.01));
@@ -558,7 +610,7 @@ function chambre() {
   /* l'étagère à baskets */
   const bois = mat('#E8C08A', { roughness: 0.8 }); for (const y of [1.28, 1.78]) fixe.add(bloc(1.05, 0.045, 0.34, bois, [2.6, y, -1.02], [], 0.01), bloc(0.98, 0.012, 0.012, lum('#FFC21A', 0.7), [2.6, y - 0.028, -0.86], [], 0.004));
   [[2.32, 1.4, ROUGE], [2.84, 1.4, '#2F6BFF'], [2.32, 1.9, '#21A35A'], [2.84, 1.9, '#7B5CFF']].forEach(([x, y, c]) => { const p = basket(c); p.position.set(x - 0.05, y, -0.98); p.rotation.y = 1.15; p.scale.setScalar(1.15); fixe.add(p); });
-  g.add(souder(fixe), boiteL); g.userData.agir = boiteL.userData.agir; g.userData.pivot = boiteL; return g;
+  g.add(souder(fixe), boiteL); g.userData.duree = boiteL.userData.duree; g.userData.agir = (t, u) => { boiteL.userData.agir(t, u); lampes.forEach(([m, i], n) => { m.emissiveIntensity = i * (0.75 + 0.25 * Math.sin(t * 2.4 - n * 0.35)); }); }; g.userData.pivot = boiteL; return g;
 }
 
 export const OBJETS = { dossier, chemise, etal, calculatrice, carte, chrono, bobine, scooter, cartable, boite: chambre };
