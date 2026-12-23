@@ -16,8 +16,9 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
   const soleil = new THREE.DirectionalLight('#fff', 2.5); soleil.castShadow = true; soleil.shadow.mapSize.setScalar(innerWidth < 820 ? 1024 : 2048); soleil.shadow.bias = -0.0004; soleil.shadow.normalBias = 0.03; soleil.shadow.radius = 5;
   scene.add(soleil, soleil.target);
 
-  const sol = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.2 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
-  const chemin = new THREE.Mesh(new THREE.RingGeometry(RC - 0.55, RC + 0.55, 160), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.09, depthWrite: false })); chemin.rotation.x = -Math.PI / 2; chemin.position.y = 0.004; scene.add(chemin);
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.2, depthWrite: false })); sol.renderOrder = -1; // à plat les uns sur les autres : socles, chemin puis ombres, dans un ordre fixe, sinon ils scintillent de loin
+  sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+  const chemin = new THREE.Mesh(new THREE.RingGeometry(RC - 0.55, RC + 0.55, 160), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.09, depthWrite: false })); chemin.rotation.x = -Math.PI / 2; chemin.position.y = 0.004; chemin.renderOrder = -2; scene.add(chemin);
 
   /* Jour ou nuit, selon le système : le soleil faiblit, l'ombre s'épaissit et les néons de la chambre prennent le relais. */
   const sombre = matchMedia('(prefers-color-scheme: dark)'); nuit.value = sombre.matches ? 1 : 0; const JOUR = new THREE.Color('#ffffff'); const LUNE = new THREE.Color('#c3ccff');
@@ -27,7 +28,7 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
   const objets = arrets.map((a, i) => {
     const o = a.objet === 'dossier' ? OBJETS.dossier(arrets.slice(1, -1).map((x) => x.couleur)) : (OBJETS[a.objet] || OBJETS.chemise)(a.couleur);
     const t = i * PAS; const g = new THREE.Group(); g.add(o); g.position.set(R * Math.cos(t), 0, R * Math.sin(t)); g.rotation.y = Math.atan2(-Math.cos(t), -Math.sin(t)); g.userData = { i, o, u: 1, saut: 0, taille: 1, p: 0, vp: 0 };
-    const disque = new THREE.Mesh(new THREE.CircleGeometry(2.3, 64), new THREE.MeshBasicMaterial({ color: a.couleur, transparent: true, opacity: 0 })); disque.rotation.x = -Math.PI / 2; disque.position.y = 0.002; g.add(disque); g.userData.disque = disque;
+    const disque = new THREE.Mesh(new THREE.CircleGeometry(2.3, 64), new THREE.MeshBasicMaterial({ color: a.couleur, transparent: true, opacity: 0, depthWrite: false })); disque.renderOrder = -3; disque.rotation.x = -Math.PI / 2; disque.position.y = 0.002; g.add(disque); g.userData.disque = disque;
     scene.add(g); return g;
   });
   const chaise = vehicule(); scene.add(chaise);
@@ -39,7 +40,7 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
   const regard = new THREE.Vector2();
   const CRIS = ALLURES.map((a) => bulle(...a.cri)); const crier = (i) => { cri.material.map = CRIS[i]; bulleT = 0; }; let allure = 0;
   const cri = new THREE.Sprite(new THREE.SpriteMaterial({ map: CRIS[0], transparent: true, depthTest: false })); cri.visible = false; cri.renderOrder = 5; scene.add(cri);
-  let enRoute = false; let tau = 0; let bulleT = 9; let tour = 0; let cap = 0; const jeu = { t: 0, dt: 0, code: 0, jus: 0, calme }; let repos = 0; let depuis = 0; let joue = -1; let choc = 0; let vChoc = 0; let pente = 0; chaise.rotation.order = 'YXZ';
+  let enRoute = false; let tau = 0; let bulleT = 9; let tour = 0; let cap = 0; const jeu = { t: 0, dt: 0, code: 0, jus: 0, calme }; let repos = 0; let depuis = 0; let joue = -1; let choc = 0; let vChoc = 0;
 
   /* État visé et état affiché, rapprochés à chaque image. */
   const vise = { th: 0, dist: 8.6, haut: 2.0, regard: 1.3, dx: 0, dy: 0, plan: 0, orbite: 0, ecart: 0.17, recul: 1 }; const vu = { ...vise };
@@ -114,7 +115,7 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
       posA.copy(cam.position); quatA.copy(cam.quaternion); cam.position.copy(plan.p); cam.lookAt(plan.c); cam.rotateZ(plan.roulis); const pose = 1 - Math.min(1, plan.mobile * 2); cam.rotateY(-regard.x * 0.012 * pose);
       cam.position.lerpVectors(posA, cam.position, film); cam.quaternion.slerp(quatA, 1 - film); dx += (plan.dx - dx) * film; dy += (plan.dy - dy) * film; large = (plan.fov - 32) * film;
     }
-    cam.near = film && enAvion ? 0.02 : 0.1; cam.fov = 32 + large; cam.setViewOffset(L, H, -dx * L, -dy * H, L, H);
+    cam.near = film && enAvion ? 0.02 : m > 0.5 && !film ? 2 : 0.1; cam.fov = 32 + large; cam.setViewOffset(L, H, -dx * L, -dy * H, L, H);
     /* les décors du film */
     if (voyage) {
       const D = voyage.decors; const vu = film > 0.02 && plan; const ici = vu && decorDe(scenario); if (voyage.sale) { voyage.sale = false; delete faites.vol; delete faites.ville; } if (vu && scenario < COUPES[0]) photographier('vol', 'avion', 2); if (vu && scenario > 1.62 && scenario < COUPES[1]) photographier('ville', 'cathedrale', 4);
@@ -142,11 +143,9 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
     if (enAvion) { chaise.position.set(0, 0, 0).applyMatrix4(vol.places.avion); chaise.scale.setScalar(1); } chaise.visible = !tourne || !voyage || scenario < COUPES[1] || scenario > 5.2;
     let dr = (enRoute ? versAvant : vise.plan ? Math.atan2(-Math.sin(thPerso), Math.cos(thPerso)) : versCam - (vue === 'apropos' ? 0.25 : 0.4)) - cap; dr -= TAU * Math.round(dr / TAU); cap += dr * k(comment === 'eternue' ? 14 : 9); if (enAvion) cap = 0;
     tour = Math.max(0, tour - dt / 1.3); chaise.rotation.y = cap + (tour ? (1 - tour) ** 2 * (3 - 2 * (1 - tour)) * TAU * 2 : 0);
-    /* Au bout de sa toile, il se balance autour du point d'accroche, bien au-dessus de l'image. */
-    pente += ((comment === 'balance' && !attend ? Math.max(-0.34, Math.min(0.34, Math.abs(d) * 1.1 - 0.3)) : 0) - pente) * k(7); if (!enRoute) pente = 0; chaise.rotation.x = -pente; if (pente) { const h = 6; const l = h * Math.sin(pente); chaise.position.x += Math.sin(cap) * l; chaise.position.z += Math.cos(cap) * l; chaise.position.y += h * (1 - Math.cos(pente)); }
     repos = enRoute ? 0 : repos + dt; vers('code', calme || repos > 0.35 ? 1 : 0, 6);
     Object.assign(jeu, { t: temps, dt, roule: enRoute, allure, attend, pendu, filme: tourne && v > 0.25 && v < COUPES[0], vol: enAvion, appel: vue === 'contact', salut: vue === 'apropos' || Math.round(u) % N === 0 || Math.round(u) % N === N - 1 }); chaise.userData.animer(jeu);
-    bulleT += dt; cri.visible = bulleT < 1.1 && depuis > 0.05; if (cri.visible) { const e = Math.min(1, bulleT * 7); const z = (1.25 + 0.25 * Math.sin(e * Math.PI)) * e * (bulleT > 0.9 ? (1.1 - bulleT) * 5 : 1); cri.scale.set(z, z * 0.625, 1); cri.position.set(chaise.position.x, chaise.position.y + (comment === 'balance' ? 2.95 : assis ? 2.25 : 1.75), chaise.position.z); }
+    bulleT += dt; cri.visible = bulleT < 1.1 && depuis > 0.05; if (cri.visible) { const e = Math.min(1, bulleT * 7); const z = (1.25 + 0.25 * Math.sin(e * Math.PI)) * e * (bulleT > 0.9 ? (1.1 - bulleT) * 5 : 1); cri.scale.set(z, z * 0.625, 1); cri.position.set(chaise.position.x, chaise.position.y + (assis ? 2.25 : 1.75), chaise.position.z); }
     matFil.color.set(nuit.value < 0.5 && fond.r + fond.g + fond.b > 2.7 ? '#55555f' : '#ffffff'); fil.visible = false;
     if (retournee) { A.copy(chaise.position); A.y -= 0.14; B.copy(A).setY(12); tendre(); }
     /* objets */
@@ -159,7 +158,8 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
       q.u = Math.min(1, q.u + dt / (q.o.userData.duree || 1.9)); q.o.userData.agir?.(calme ? 0 : temps, q.u);
       (q.o.userData.pivot || q.o).rotation.y = !tourne && q.i === actif && m < 0.5 ? tourLibre + vu.orbite + (calme ? 0 : Math.sin(temps * 0.5) * 0.12 - 0.12) : 0;
       const efface = q.i === 0 && (vue === 'apropos' || vue === 'perdu'); q.taille += ((efface ? 0.001 : 1) - q.taille) * k(7); // seul en scène pour se présenter
-      q.saut += ((survol === q.i ? 1 : 0) - q.saut) * k(9); g.position.y = q.saut * 0.9; const etire = Math.max(-0.2, Math.min(0.2, q.vp * 0.035)); const gr = Math.max(0.001, q.p) * q.taille * (1 + q.saut * 0.18 + m * 0.35); g.scale.set(gr * (1 - etire / 2), gr * (1 + etire), gr * (1 - etire / 2)); q.disque.material.opacity = m; q.disque.material.color.copy(couleurs[q.i]).multiplyScalar(1 - 0.72 * nuit.value);
+      q.saut += ((survol === q.i ? 1 : 0) - q.saut) * k(9); g.position.y = q.saut * 0.9; const etire = Math.max(-0.2, Math.min(0.2, q.vp * 0.035)); const gr = Math.max(0.001, q.p) * q.taille * (1 + q.saut * 0.18 + m * 0.35); g.scale.set(gr * (1 - etire / 2), gr * (1 + etire), gr * (1 - etire / 2)); q.disque.material.opacity = m; q.disque.material.depthWrite = q.saut > 0.03; // soulevé, il cache l'ombre au sol
+      q.disque.material.color.copy(couleurs[q.i]).multiplyScalar(1 - 0.72 * nuit.value);
     });
     const decor = tourne && voyage && film > 0.5 && scenario < 4.62 ? decorDe(scenario) : null;
     if (decor) eclairer(decor);
