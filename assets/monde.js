@@ -71,7 +71,7 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
   /* Page À propos : la caméra suit le film (voir vol.js), fondue avec la caméra habituelle quand on arrive ou qu'on repart. */
   const ou = (nom, i) => { const n = arrets.findIndex((a) => a.objet === nom); return n < 0 ? Math.min(i, N - 1) : n; }; const nkap = ou('calculatrice', 1), carte = ou('carte', 2), chambre = ou('chambre', N - 1); // l'ordre des projets suit leurs dates
   const LIEUX = [0, 0, nkap, carte, chambre, chambre]; const vol = creerVol({ R, RC, PAS, nkap, carte, chambre }); let film = 0; let v = null; let plan = null; const posA = new THREE.Vector3(); const quatA = new THREE.Quaternion(); const foyer = new THREE.Vector3(); const lieu = (i, o) => o.set(R * Math.cos(i * PAS), 0, R * Math.sin(i * PAS));
-  const present = (i) => { if (v < COUPE) return v > 1.45 && i === nkap; if (v < 2.2) return i === nkap; if (v < 3.2) return (i === nkap && v < 2.9) || i === carte; if (v < 3.8) return true; return i === chambre; };
+  const present = (i) => { if (v < COUPE) return v > 1.45 && i === nkap; if (v < 2.2) return i === nkap; if (v < 3.2) return (i === nkap && v < 2.9) || i === carte; if (v < 3.8) return i !== nkap || v > 3.5; return i === chambre; };
 
   const rayon = new THREE.Raycaster();
   const toucher = (x, y) => { rayon.setFromCamera(tmp2.set((x / L) * 2 - 1, -(y / H) * 2 + 1, 0), cam); const t = rayon.intersectObjects([...objets.filter((o) => o.visible).map((o) => o.userData.o), chaise], true)[0]; if (!t) return null; let n = t.object; while (n && n !== chaise && n.userData.i === undefined) n = n.parent; return n === chaise ? 'chaise' : n?.userData.i; };

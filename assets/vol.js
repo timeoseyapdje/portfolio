@@ -31,7 +31,7 @@ export function creerVol({ R, RC, PAS, nkap, carte, chambre }) {
   const courbe = (...p) => new THREE.CatmullRomCurve3(p, false, 'centripetal');
   const cadrer = (zones, L, H) => {
     poses = PLANS.map((p, i) => {
-      const z = zones[i] || { x0: 0, x1: L, y0: 0, y1: H }; const [l, h] = i === 4 && L < 820 && H > L ? [6.4, 4.6] : p.boite; const e = Math.max(20, Math.min((z.x1 - z.x0) / l, (z.y1 - z.y0) / h));
+      const z = zones[i] || { x0: 0, x1: L, y0: 0, y1: H }; const [l, h] = i === 4 && L < 820 ? [H > L ? 6.4 : 8, 4.6] : p.boite; const e = Math.max(20, Math.min((z.x1 - z.x0) / l, (z.y1 - z.y0) / h));
       return { p: p.c.clone().addScaledVector(p.n, Math.min(26, H / (PENTE * e))), c: p.c, dx: (z.x0 + z.x1) / 2 / L - 0.5, dy: (z.y0 + z.y1) / 2 / H - 0.5 };
     });
     const [a, b, c, d, e, f] = poses; const E = serre(entree), S = serre(sortie);
