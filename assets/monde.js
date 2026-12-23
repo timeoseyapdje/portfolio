@@ -136,7 +136,7 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
     const { assis } = chaise.userData; const retournee = pendu && !assis; // sans personnage, c'est la chaise qui pend
     chaise.position.set(RC * Math.cos(thPerso), retournee ? 2.2 + (calme ? 0 : Math.sin(temps * 1.3) * 0.08) : 0, RC * Math.sin(thPerso)); chaise.rotation.z = retournee ? Math.PI : 0;
     const versCam = tourne ? Math.atan2(-Math.cos(thPerso), -Math.sin(thPerso)) : Math.atan2(cam.position.x - chaise.position.x, cam.position.z - chaise.position.z); const versAvant = Math.atan2(-Math.sin(thPerso) * sens, Math.cos(thPerso) * sens);
-    if (enAvion) { chaise.position.set(0, 0, 0).applyMatrix4(vol.places.avion); chaise.scale.setScalar(1); } chaise.visible = !tourne || !voyage || scenario < COUPES[1] || scenario > 4.4;
+    if (enAvion) { chaise.position.set(0, 0, 0).applyMatrix4(vol.places.avion); chaise.scale.setScalar(1); } chaise.visible = !tourne || !voyage || scenario < COUPES[1] || scenario > 5.2;
     let dr = (enRoute ? versAvant : vise.plan ? Math.atan2(-Math.sin(thPerso), Math.cos(thPerso)) : versCam - (vue === 'apropos' ? 0.25 : 0.4)) - cap; dr -= TAU * Math.round(dr / TAU); cap += dr * k(9); if (enAvion) cap = 0;
     tour = Math.max(0, tour - dt / 1.3); chaise.rotation.y = cap + (tour ? (1 - tour) ** 2 * (3 - 2 * (1 - tour)) * TAU * 2 : 0);
     repos = enRoute ? 0 : repos + dt; vers('code', calme || repos > 0.35 ? 1 : 0, 6);
