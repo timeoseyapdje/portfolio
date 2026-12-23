@@ -47,7 +47,7 @@ const souder = (g, ...mobiles) => {
 };
 /* Les modèles téléchargés (voir modeles/LICENCES.md). La chaise est chargée avant de créer le monde ; la chambre, plus lourde, arrive ensuite. */
 const MODELES = {}; const modele = async (n) => (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/assets/modeles/${n}.glb`)).scene;
-export const charger = async () => { MODELES.chaise = await modele('chaise'); };
+export const charger = async () => { [MODELES.chaise, MODELES.macbook] = await Promise.all([modele('chaise'), modele('macbook')]); };
 const alea = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 /* Le mouvement : prise d'élan, dépassement, décalage entre les pièces, amorti. */
 const part = (u, d, f) => Math.min(1, Math.max(0, (u - d) / (f - d))); // où en est u entre d et f
@@ -92,33 +92,17 @@ export const PORTRAIT = `
 .#################.
 ###################`.trim().split('\n');
 
-/* Le logo de son ordinateur : une araignée dans son anneau, en argent. */
-export const ARAIGNEE = 'M-4 -19L-15 -29L-11 -46L-7 -33L0 -28L7 -33L11 -46L15 -29L4 -19L12 -16L15 -2L8 8L13 27L0 54L-13 27L-8 8L-15 -2L-12 -16Z M6 -15L42 -40L24 -100L56 -36L10 -6Z M10 -7L60 -24L46 -84L74 -19L12 1Z M12 -1L74 8L46 94L60 14L10 8Z M10 6L54 26L24 106L41 30L6 14Z M-6 -15L-42 -40L-24 -100L-56 -36L-10 -6Z M-10 -7L-60 -24L-46 -84L-74 -19L-12 1Z M-12 -1L-74 8L-46 94L-60 14L-10 8Z M-10 6L-54 26L-24 106L-41 30L-6 14Z';
-const logo = (x, ech = 1) => {
-  const c = x.createLinearGradient(-90, -100, 90, 100); [[0, '#ffffff'], [0.28, '#aeb5c0'], [0.5, '#f6f8fb'], [0.72, '#7f8793'], [1, '#e3e7ed']].forEach((e) => c.addColorStop(...e));
-  x.save(); x.scale(ech, ech); x.fillStyle = x.strokeStyle = c; x.lineWidth = 7; x.beginPath(); x.arc(0, 0, 78, 0, 7); x.stroke(); x.fill(new Path2D(ARAIGNEE)); x.restore();
-};
-/* Le dos de l'ordinateur : un autocollant par passion, le logo au centre. */
-const capotColle = () => toile(1200, 800, (x, l, H) => {
-  x.fillStyle = '#d3d6dc'; x.fillRect(0, 0, l, H);
-  [[170, 150, -0.12, 250, 170, '#111113', IMAGES.mot(x, '</>', 112, '#FF3B52')], [440, 140, 0.09, 200, 190, '#3a5bd9', IMAGES.toile(x)], [720, 135, -0.07, 210, 190, '#f0a24a', IMAGES.dune(x)], [1010, 150, 0.1, 200, 205, '#2a2350', IMAGES.michael(x)],
-    [165, 400, 0.1, 210, 210, '#7B5CFF', IMAGES.manette(x), 105], [1030, 410, -0.09, 190, 190, '#fff1d0', IMAGES.boule(x), 95],
-    [170, 655, -0.08, 220, 170, '#8fd3ea', IMAGES.basket(x)], [445, 665, 0.08, 190, 175, ROUGE, IMAGES.clap(x)], [725, 670, -0.06, 185, 185, '#17171c', IMAGES.ballon(x), 93], [1015, 660, 0.09, 200, 205, '#e9574b', IMAGES.cathedrale(x)]].forEach(([px, py, a, L, h, f, d, ray = 26]) => autocollant(x, [px, py, a, L, h, f, ray], d));
-  autocollant(x, [598, 400, 0, 300, 300, '#15151b', 150], () => logo(x, 1.22));
-});
-
 /* ---------- La chaise de joueur : la bioélectricité de Timéo la pousse d'un projet à l'autre, l'ordinateur posé dessus ---------- */
 export function vehicule() {
-  const stickers = capotColle();
-  const alu = mat('#c3c7ce', { metalness: 0.35, roughness: 0.35 }); const capot = groupe(bloc(0.6, 0.4, 0.016, alu, [0, 0.2, 0], [], 0.007), plan(0.576, 0.384, stickers, [0, 0.2, 0.0095]), plan(0.56, 0.36, toile(420, 270, (x, l, H) => { x.fillStyle = '#14141a'; x.fillRect(0, 0, l, H); for (let i = 0; i < 11; i++) { x.fillStyle = ['#FF3B52', '#5CFF9D', '#FFC21A', '#8FAEFF'][i % 4]; x.fillRect(24 + (i % 3) * 26, 20 + i * 22, 70 + alea(i) * 200, 9); } }), [0, 0.2, -0.0095], [0, Math.PI, 0]));
-  capot.position.set(0, 0.008, 0.19); const ordi = groupe(bloc(0.6, 0.018, 0.4, alu, [0, 0, 0], [], 0.008), bloc(0.5, 0.004, 0.17, '#1d1d22', [0, 0.01, 0.04], [], 0.002), capot); ordi.position.set(0, 0.46, 0.02);
+  /* Un MacBook Pro tactile noir sidéral : deux morceaux, la base et le capot couvert de stickers. */
+  const mac = MODELES.macbook.clone(true); mac.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); const capot = groupe(mac.getObjectByName('capot')); capot.position.set(0, 0.0135, 0.202); const ordi = groupe(mac.getObjectByName('base'), capot); ordi.position.set(0, 0.46, 0.02);
   const siege = MODELES.chaise.clone(true); siege.scale.setScalar(0.85); siege.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); const chaise = groupe(siege);
   const ARCS = 9, BOUTS = 6; const arcs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 5), new THREE.MeshBasicMaterial(), ARCS * BOUTS); arcs.frustumCulled = false; arcs.visible = false; for (let i = 0; i < ARCS * BOUTS; i++) arcs.setColorAt(i, new THREE.Color(Math.floor(i / BOUTS) % 2 ? '#ffffff' : '#2F4BFF'));
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), H0 = new THREE.Vector3(0, 1, 0), a0 = new THREE.Vector3(), b0 = new THREE.Vector3(), d0 = new THREE.Vector3(), p0 = new THREE.Vector3(), q0 = new THREE.Vector3(), e0 = new THREE.Vector3(1, 1, 1);
   const g = groupe(chaise, ordi, arcs);
   /* jus, de 0 à 1 : l'électricité autour de la chaise. code : l'écran s'ouvre à l'arrêt. */
   g.userData.animer = ({ t, code, jus }) => {
-    chaise.rotation.x = ordi.rotation.x = -jus * 0.1; capot.rotation.x = 0.3 - (1 - code) * 1.7; chaise.position.y = Math.sin(t * 40) * 0.006 * jus;
+    chaise.rotation.x = ordi.rotation.x = -jus * 0.1; capot.rotation.x = 0.3 - (1 - code) * 1.87; chaise.position.y = Math.sin(t * 40) * 0.006 * jus;
     arcs.visible = jus > 0.15; if (!arcs.visible) return;
     for (let i = 0; i < ARCS; i++) {
       const tour = Math.random() * Math.PI * 2; const ou = (v, a, y) => v.set(Math.cos(a) * 0.42, y, Math.sin(a) * 0.4 - 0.06); // un éclair court autour du siège, du pied au dossier
@@ -397,36 +381,6 @@ function cartable() {
   return g;
 }
 
-/* ---------- Les autocollants de l'ordinateur ---------- */
-/* Un autocollant : bord blanc, fond, dessin centré. */
-const autocollant = (x, [px, py, a, L, h, fond, r], dessin) => {
-  x.save(); x.translate(px, py); x.rotate(a); x.shadowColor = 'rgba(0,0,0,.28)'; x.shadowBlur = 9; x.shadowOffsetY = 4; x.fillStyle = '#fff'; x.beginPath(); x.roundRect(-L / 2 - 10, -h / 2 - 10, L + 20, h + 20, r + 8); x.fill();
-  x.shadowColor = 'transparent'; x.beginPath(); x.roundRect(-L / 2, -h / 2, L, h, r); x.fillStyle = fond; x.fill(); x.clip(); dessin(L, h); x.restore();
-};
-const disque = (x, c, px, py, r) => { x.fillStyle = c; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); };
-const forme = (x, c, ...pts) => { x.fillStyle = c; x.beginPath(); pts.forEach((p) => x.lineTo(...p)); x.closePath(); x.fill(); };
-const IMAGES = {
-  // une araignée au bout de son fil, sur la ville
-  toile: (x) => () => { disque(x, '#ffe9a8', 34, -30, 34); for (const [a, h] of [[-90, 60], [-52, 88], [-8, 52], [34, 96], [70, 66]]) { x.fillStyle = '#17171c'; x.fillRect(a, 90 - h, 34, h); } x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.moveTo(-30, -90); x.lineTo(-30, -18); x.stroke(); disque(x, ROUGE, -30, 6, 22); disque(x, '#fff', -38, 4, 7); disque(x, '#fff', -22, 4, 7); },
-  // dunes, deux lunes et le ver des sables
-  dune: (x) => () => { disque(x, '#ffe2b0', 46, -48, 18); disque(x, '#fff3d6', 14, -62, 9); forme(x, '#b8561c', [-110, 40], [-30, -8], [50, 44], [110, 12], [110, 100], [-110, 100]); x.strokeStyle = '#6e2f12'; x.lineWidth = 30; x.lineCap = 'round'; x.beginPath(); x.moveTo(-58, 80); x.quadraticCurveTo(-66, -34, 4, -20); x.stroke(); disque(x, '#2a0f06', 10, -18, 13); forme(x, '#dd8a3b', [-110, 66], [10, 40], [110, 74], [110, 100], [-110, 100]); },
-  // chapeau, gant blanc et pas de danse sur dalle lumineuse
-  michael: (x) => () => { x.fillStyle = '#ffd34d'; x.fillRect(-90, 56, 180, 40); x.strokeStyle = '#17171c'; x.lineWidth = 3; for (let i = -60; i < 90; i += 40) { x.beginPath(); x.moveTo(i, 56); x.lineTo(i * 1.3, 96); x.stroke(); } x.strokeStyle = '#fff'; x.lineCap = 'round'; x.lineWidth = 13; x.beginPath(); x.moveTo(8, 8); x.lineTo(-20, 48); x.moveTo(8, 8); x.lineTo(28, 32); x.lineTo(20, 52); x.stroke(); x.lineWidth = 17; x.beginPath(); x.moveTo(8, 6); x.lineTo(16, -30); x.stroke(); x.lineWidth = 9; x.beginPath(); x.moveTo(16, -26); x.lineTo(46, -8); x.stroke(); disque(x, '#ffd34d', 50, -6, 8); disque(x, '#fff', 20, -48, 11); x.fillStyle = '#fff'; x.fillRect(0, -62, 42, 7); x.fillRect(9, -78, 23, 17); },
-  manette: (x) => () => { x.fillStyle = '#f5f5fa'; x.beginPath(); x.roundRect(-72, -34, 144, 70, 34); x.fill(); disque(x, '#f5f5fa', -52, 28, 26); disque(x, '#f5f5fa', 52, 28, 26); x.fillStyle = '#17171c'; x.fillRect(-56, -8, 36, 12); x.fillRect(-44, -20, 12, 36); disque(x, ROUGE, 50, -6, 8); disque(x, '#21c45d', 34, 8, 8); disque(x, '#2F6BFF', 34, -20, 8); disque(x, '#FFC21A', 18, -6, 8); },
-  // petit monstre en gros pixels
-  monstre: (x) => () => { x.fillStyle = '#5CFF9D'; ['..#...#..', '...#.#...', '.#######.', '##.###.##', '#########', '#.#####.#', '#.#...#.#', '...#.#...'].forEach((l, j) => [...l].forEach((c, i) => { if (c === '#') x.fillRect(-63 + i * 14, -56 + j * 14, 14.5, 14.5); })); },
-  // chapeau de paille au ruban rouge
-  // boule orange à quatre étoiles
-  boule: (x) => () => { disque(x, '#ff9a1f', 0, 0, 66); disque(x, '#ffd08a', -24, -28, 15); for (const [a, b] of [[-18, -10], [20, -16], [-14, 26], [24, 20]]) forme(x, ROUGE, ...Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 6 : 15; const t = (i / 10) * Math.PI * 2 - Math.PI / 2; return [a + Math.cos(t) * r, b + Math.sin(t) * r]; })); },
-  ninja: (x) => () => { x.fillStyle = '#17171c'; x.fillRect(-100, -32, 200, 64); x.fillStyle = '#c9ccd2'; x.beginPath(); x.roundRect(-58, -26, 116, 52, 8); x.fill(); x.strokeStyle = '#17171c'; x.lineWidth = 6; x.beginPath(); for (let i = 0; i < 40; i++) { const t = i * 0.3; x.lineTo(Math.cos(t) * t * 1.5, Math.sin(t) * t * 1.5); } x.stroke(); },
-  // montante rouge, blanche et noire, de profil
-  basket: (x) => () => { x.lineJoin = 'round'; forme(x, ROUGE, [-60, -58], [-16, -62], [-10, -22], [30, 0], [66, 10], [72, 34], [-66, 34]); forme(x, '#ffffff', [-40, -8], [-8, -14], [24, 6], [30, 32], [-44, 32]); x.strokeStyle = '#17171c'; x.lineWidth = 3; x.strokeRect(-41, 30, 1, 1); forme(x, '#17171c', [-62, -62], [-14, -66], [-12, -52], [-62, -46]); x.lineWidth = 5; for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(-24 + i * 11, -36 + i * 12); x.lineTo(-4 + i * 11, -42 + i * 12); x.stroke(); } x.fillStyle = '#e9e9ee'; x.beginPath(); x.roundRect(-70, 32, 146, 20, 9); x.fill(); x.fillStyle = '#17171c'; x.fillRect(-68, 46, 142, 6); },
-  // la cathédrale et sa flèche unique
-  cathedrale: (x) => () => { disque(x, '#ffc9a8', 44, -56, 20); x.fillStyle = '#5b1f2a'; x.fillRect(-46, -20, 92, 130); forme(x, '#5b1f2a', [-44, -20], [-36, -58], [-27, -104], [-18, -58], [-10, -20]); disque(x, '#ffd34d', 0, 18, 15); disque(x, '#5b1f2a', 0, 18, 6); for (const c of [-30, 0, 30]) { x.fillStyle = '#ffc9a8'; x.beginPath(); x.moveTo(c - 9, 110); x.lineTo(c - 9, 66); x.quadraticCurveTo(c, 46, c + 9, 66); x.lineTo(c + 9, 110); x.fill(); } },
-  clap: (x) => () => { x.fillStyle = '#fff'; x.fillRect(-64, -14, 128, 72); x.save(); x.translate(-64, -20); x.rotate(-0.2); for (let i = 0; i < 6; i++) { x.fillStyle = i % 2 ? '#fff' : '#17171c'; x.fillRect(i * 22, -18, 22, 22); } x.restore(); ecrit(x, 'ACTION', 30, 0, 24, '#17171c'); },
-  ballon: (x) => () => { disque(x, '#f08a2c', 0, 0, 72); x.strokeStyle = '#17171c'; x.lineWidth = 6; for (const [a, b, c, d, e] of [[0, 0, 72, 0, 7], [-92, 0, 62, -0.95, 0.95], [92, 0, 62, 2.2, 4.1]]) { x.beginPath(); x.arc(a, b, c, d, e); x.stroke(); } x.beginPath(); x.moveTo(-72, 0); x.lineTo(72, 0); x.moveTo(0, -72); x.lineTo(0, 72); x.stroke(); },
-  mot: (x, t, taille, c = '#fff') => () => ecrit(x, t, taille, 0, 4, c),
-};
 /* ---------- Contact : sa chambre de codeur, avec un tir au panier ---------- */
 export const nuit = { value: 0 }; // 0 : jour, 1 : nuit (réglé par monde.js)
 /* Le décor vient de modeles/chambre.glb. Il arrive après le reste du monde, pour ne pas retarder la visite ; la chaise qui roule est celle du bureau. */

@@ -2,7 +2,7 @@
 
 **Idée centrale.** On se promène dans le portfolio. La chaise de joueur de Timéo roule d'un projet à l'autre, et chaque projet est un objet posé dans son propre monde de couleur.
 
-**Élément signature.** Sa chaise de joueur, avec son ordinateur couvert d'autocollants sur l'assise. Elle n'a pas de moteur : c'est sa bioélectricité qui la propulse, en éclairs bleus et blancs. Elle attend le personnage que Timéo doit fournir. Une bulle de bande dessinée accompagne chaque départ. Quand on la touche, elle part en toupie.
+**Élément signature.** Sa chaise de joueur, avec, sur l'assise, son MacBook Pro tactile couvert de stickers découpés à leur forme : Cameroun, Marvel, Michael Jackson, études, code et voyages. Elle n'a pas de moteur : c'est sa bioélectricité qui la propulse, en éclairs bleus et blancs. Elle attend le personnage que Timéo doit fournir. Une bulle de bande dessinée accompagne chaque départ. Quand on la touche, elle part en toupie.
 
 **Le monde.** Une boucle en 3D (Three.js) : un dossier « top secret », les projets, puis sa chambre de codeur : bureau à deux écrans, tableau d'enquête rempli d'idées et d'objectifs, affiches, collection de sneakers, panier de basket et panthère noire sur le lit. La chaise qui roule est celle de son bureau. Les pages ne le quittent jamais. Changer de page, c'est déplacer la caméra : devant un objet, autour de lui, ou au-dessus de toute la boucle pour la liste des projets.
 

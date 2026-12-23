@@ -2,6 +2,16 @@
 
 `chaise.glb` : modelée pour ce site, tous droits réservés.
 
+`macbook.glb` : ordinateur et stickers modelés pour ce site. Dessins repris dans les stickers :
+
+- tête de lion : icône « lion » des auteurs de [game-icons.net](https://game-icons.net), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recolorée ;
+- toque, gorille, manette, ballon et clap : Fluent Emoji, Microsoft, licence MIT ;
+- logos Apple, GitHub et React : Simple Icons, CC0 (les marques restent à leurs propriétaires) ;
+- contour du Cameroun : Natural Earth, domaine public ;
+- polices Anton, Pacifico (OFL) et Permanent Marker (Apache 2.0).
+
+Les motifs Marvel, Dune, Dragon Ball, Michael Jackson et Jordan sont des dessins de fan faits pour ce site.
+
 `chambre.glb` assemble les modèles ci-dessous, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Ils ont été modifiés : rotation, couleurs, pose de la panthère, triangles et textures réduits.
 
 | Modèle | Auteur |
