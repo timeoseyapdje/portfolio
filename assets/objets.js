@@ -45,8 +45,8 @@ const souder = (g, ...mobiles) => {
   }
   return g;
 };
-/* Les modèles téléchargés (voir modeles/LICENCES.md). La chaise est chargée avant de créer le monde ; la chambre, plus lourde, arrive ensuite. */
-const MODELES = {}; const modele = async (n) => (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/assets/modeles/${n}.glb`)).scene;
+/* Les modèles téléchargés (voir modeles/LICENCES.md). La chaise et l'ordinateur sont chargés avant de créer le monde ; le personnage et la chambre, plus lourds, arrivent ensuite. */
+const MODELES = {}; const gltf = (n) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/assets/modeles/${n}.glb`); const modele = async (n) => (await gltf(n)).scene;
 export const charger = async () => { [MODELES.chaise, MODELES.macbook] = await Promise.all([modele('chaise'), modele('macbook')]); };
 const alea = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 /* Le mouvement : prise d'élan, dépassement, décalage entre les pièces, amorti. */
@@ -92,6 +92,47 @@ export const PORTRAIT = `
 .#################.
 ###################`.trim().split('\n');
 
+/* ---------- Le personnage, assis dans la chaise ---------- */
+/* Le squelette de modeles/personnage.glb a un os pour la chaise et un pour l'ordinateur : ceux du site s'y accrochent, donc ils suivent les gestes.
+   Un accessoire absent d'un geste (toile, éclairs, ordinateur) a une échelle presque nulle. */
+const GESTES = ['Assis_tire_toile', 'Eternue', 'Salue']; // entre deux séances de code
+async function asseoir(g, siege, ordi) {
+  const { scene: corps, animations } = await gltf('personnage'); corps.scale.setScalar(1.108); // la chaise garde sa taille
+  const os = (n) => corps.getObjectByName(n); const accessoires = [];
+  corps.traverse((o) => {
+    if (!o.isMesh) return; const eclair = /^Eclair/.test(o.material.name); o.frustumCulled = false; o.raycast = () => {}; o.castShadow = !eclair && !o.material.transparent; o.receiveShadow = !eclair;
+    const b = o.skeleton.bones[o.geometry.attributes.skinIndex.getX(0)]; if (b.scale.x < 0.01) accessoires.push([o, b]);
+  });
+  siege.scale.multiplyScalar(4.75); ordi.scale.setScalar(3.5); ordi.position.set(0, 0.0315, -0.12); // le clavier sous les doigts
+  os('seat').add(siege); os('laptop').add(ordi); accessoires.push([siege, os('seat')], [ordi, os('laptop')]);
+  const zone = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.8, 0.9)); zone.position.y = 0.9; zone.visible = false; g.add(corps, zone); // la zone à toucher : viser le corps animé coûterait trop cher
+
+  const mixeur = new THREE.AnimationMixer(corps); const clips = Object.fromEntries(animations.map((a) => [a.name, a]));
+  /* Le site déplace lui-même la chaise. L'éternuement ne garde que la moitié de son recul, pour ne pas toucher l'objet derrière. */
+  const avance = (p) => p.name === 'racine.position'; clips.Bio_propulsion.tracks = clips.Bio_propulsion.tracks.filter((p) => !avance(p));
+  const recul = clips.Eternue.tracks.find(avance); if (recul) recul.values = recul.values.map((v, i, a) => a[i % 3] + (v - a[i % 3]) * 0.5);
+  clips.Freine = clips.Bio_propulsion.clone();
+  let nom = null; let action = null; let attente = 0; let suivant = 0;
+  const jouer = (n, { debut = 0, fondu = 0.35, boucle = false } = {}) => {
+    const a = mixeur.clipAction(clips[n]).reset(); a.time = debut; a.setLoop(boucle ? THREE.LoopRepeat : THREE.LoopOnce); a.clampWhenFinished = true; a.play(); if (action && action !== a) a.crossFadeFrom(action, fondu, false);
+    action = a; nom = n; attente = 0;
+  };
+  const coder = () => jouer('Pianote_clavier', { boucle: true });
+  return ({ dt, roule, attend, pendu, calme, salut, filme }) => {
+    if (calme) { const n = pendu ? 'Suspendu_pianote' : 'Pianote_clavier'; if (n !== nom) { mixeur.stopAllAction(); action = null; jouer(n, { debut: 1 }); } dt = 0; } // une pose fixe
+    else if (pendu) { if (nom !== 'Suspendu_pianote') jouer('Suspendu_pianote', { fondu: 0.01, boucle: true }); }
+    else if (filme) { if (nom !== 'Pianote_clavier') coder(); attente = 0; } // la caméra vient vers son écran : il tape
+    else if (roule) { // il se charge pendant l'élan, puis décharge ses mains vers l'arrière tant que la chaise avance
+      if (nom !== 'Bio_propulsion') jouer('Bio_propulsion', { debut: 1.2, fondu: 0.15 });
+      if (attend) action.time = Math.min(action.time, 1.5); else if (action.time < 1.55) action.time = 1.55; else if (action.time > 1.95) action.time = 1.75;
+    } else if (nom === 'Bio_propulsion') jouer('Freine', { debut: 3.1, fondu: 0.2 });
+    else if (!action || (nom === 'Freine' && !action.isRunning())) { if (salut) jouer('Salue'); else coder(); }
+    else if (nom === 'Suspendu_pianote' || !action.isRunning()) coder();
+    else if (nom === 'Pianote_clavier' && (attente += dt) > 7) jouer(GESTES[suivant++ % GESTES.length]);
+    mixeur.update(dt); for (const [o, b] of accessoires) o.visible = b.scale.x > 0.01;
+  };
+}
+
 /* ---------- La chaise de joueur : la bioélectricité de Timéo la pousse d'un projet à l'autre, l'ordinateur posé dessus ---------- */
 export function vehicule() {
   /* Un MacBook Pro tactile noir sidéral : deux morceaux, la base et le capot couvert de stickers. */
@@ -103,9 +144,12 @@ export function vehicule() {
   const raccord = plan(0.578, 0.386, toile(1024, 684, (x, l, H) => { const k = l / 512; x.fillStyle = '#c9f7d9'; x.fillRect(0, 0, l, H); x.fillStyle = '#0d3b22'; x.textAlign = 'right'; x.textBaseline = 'middle'; x.font = `800 condensed ${109 * k}px "Open Sans", sans-serif`; x.fillText('19,25 %', l - 24 * k, H / 2); }), [0, 0.21, -0.006], [0, Math.PI, 0]);
   raccord.castShadow = false; raccord.material.transparent = true; raccord.visible = false; capot.add(raccord);
   const g = groupe(chaise, ordi, arcs); g.userData.raccorder = (v) => { raccord.visible = v > 0; raccord.material.opacity = v; raccord.material.color.setRGB(1 - 0.24 * nuit.value, 1 - 0.2 * nuit.value, 1 - 0.09 * nuit.value); };
+  let acteur = null; // tant que le personnage charge, la chaise fait la visite seule
+  asseoir(g, siege, ordi).then((a) => { acteur = a; g.userData.assis = true; ordi.rotation.x = 0; capot.rotation.x = 0.3; }).catch((e) => console.warn('Personnage indisponible', e));
   /* jus, de 0 à 1 : l'électricité autour de la chaise. code : l'écran s'ouvre à l'arrêt. */
-  g.userData.animer = ({ t, code, jus }) => {
-    chaise.rotation.x = ordi.rotation.x = -jus * 0.1; capot.rotation.x = 0.3 - (1 - code) * 1.87; chaise.position.y = Math.sin(t * 40) * 0.006 * jus;
+  g.userData.animer = (jeu) => {
+    const { t, code, jus } = jeu;
+    if (acteur) acteur(jeu); else { chaise.rotation.x = ordi.rotation.x = -jus * 0.1; capot.rotation.x = 0.3 - (1 - code) * 1.87; chaise.position.y = Math.sin(t * 40) * 0.006 * jus; }
     arcs.visible = jus > 0.15; if (!arcs.visible) return;
     for (let i = 0; i < ARCS; i++) {
       const tour = Math.random() * Math.PI * 2; const ou = (v, a, y) => v.set(Math.cos(a) * 0.42, y, Math.sin(a) * 0.4 - 0.06); // un éclair court autour du siège, du pied au dossier
