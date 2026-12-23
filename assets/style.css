@@ -132,3 +132,9 @@ main.arrive :is(.ouverture > *, .plan > *, :is(.arret, .chapitre):first-child .c
   .cadre .fort, .ouverture .fort { font-size: 1.05rem; }
   .point .texte { width: 46vw; }
 }
+
+/* La page des crédits, en texte simple. */
+.credits { max-width: 44rem; margin: 0 auto; padding: 48px 20px; }
+.credits h1 { margin-bottom: 20px; }
+.credits p { margin-bottom: 20px; }
+.discret { font-size: .85em; opacity: .75; }

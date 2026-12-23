@@ -165,20 +165,39 @@ await page('a-propos.html', {
     ...c.apropos.map((p) => ['h2', p.titre, `<p class="fort">${h(p.texte)}</p>`]),
     ['h2', 'Mes outils', `<p class="fort">${h([...new Set(projets.flatMap((p) => p.stack))].join(', '))}.</p>`],
     ['h2', 'À vous', `<p class="fort">Vous avez fait le tour. Racontez-moi votre projet.</p><p class="liens"><a class="bouton" href="/contact">Me contacter</a><a href="/projets">Voir les projets</a></p>`],
-  ].map(([b, t, x]) => `<section class="chapitre${t === 'Mes outils' ? ' droite' : /bouton|Strasbourg|étage/.test(t) ? ' haut' : ''}"><div class="cadre"><${b} class="geant">${ht(t)}</${b}><div class="texte">${x}</div></div></section>`).join('\n')}
-<section class="point"><div class="texte"><h2>Crédits des modèles 3D</h2><p>Personnage et chambre\u00a0: modèles trouvés sur Sketchfab, sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>, modifiés et allégés pour ce site\u00a0: ${c.creditsModeles.map(([t, a, id]) => `<a href="https://sketchfab.com/3d-models/${h(id)}">${h(t)}</a> par ${h(a)}`).join(', ')}. Sur l'ordinateur, le lion vient de <a href="https://game-icons.net">game-icons.net</a>, sous licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr">CC BY 3.0</a>, recoloré.</p></div></section>`,
+  ].map(([b, t, x]) => `<section class="chapitre${t === 'Mes outils' ? ' droite' : /bouton|Strasbourg|étage/.test(t) ? ' haut' : ''}"><div class="cadre"><${b} class="geant">${ht(t)}</${b}><div class="texte">${x}</div></div></section>`).join('\n')}`,
 });
 await page('contact.html', {
   titre: `Contacter ${base}`, description: `Écrire à ${c.nom}.`, vue: 'contact', arret: projets.length + 1, couleur: '#FFD9A8',
   corps: `<section class="ouverture"><h1 class="geant">Écrivez-moi</h1><div class="texte">
 <p class="fort">Une mission, un projet, une question\u00a0: je lis tous mes messages.</p>
 <p><a class="courriel" href="mailto:${h(c.email)}">${h(c.email)}</a></p>
-<p class="liens"><button type="button" class="bouton" data-copier="${h(c.email)}" hidden>Copier l'adresse</button><a href="https://github.com/${h(c.utilisateur)}" target="_blank" rel="noopener">GitHub</a></p>
+<p class="liens"><button type="button" class="bouton" data-copier="${h(c.email)}" hidden>Copier l'adresse</button><a href="https://github.com/${h(c.utilisateur)}" target="_blank" rel="noopener">GitHub</a><a class="discret" href="/credits" target="_blank">Crédits</a></p>
 <p class="visuellement-cache" role="status" id="etat"></p></div></section>`,
 });
 await page('404.html', {
   titre: 'Page introuvable', description: 'Cette page n\'existe pas.', vue: 'perdu', indexer: false,
   corps: `<section class="ouverture"><h1 class="geant">Perdu&nbsp;?</h1><div class="texte"><p class="fort">Il n'y a rien à cette adresse. Moi aussi, je cherche.</p><p class="liens"><a class="bouton" href="/">Reprendre la promenade</a><a href="/projets">Voir les projets</a></p></div></section>`,
 });
+/* Les auteurs des modèles, à part : leurs licences demandent de les citer. Page de texte, sans 3D ni référencement. */
+await writeFile('credits.html', `<!doctype html>
+<!-- Fichier généré par scripts/build.mjs : modifier contenu.json, pas cette page. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crédits, ${base}</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.jpg" type="image/jpeg">
+<link rel="stylesheet" href="/assets/style.css?v=${v}">
+</head>
+<body>
+<main class="credits"><h1>Crédits</h1>
+<p>Personnage et chambre\u00a0: modèles trouvés sur Sketchfab, sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>, modifiés et allégés pour ce site\u00a0: ${c.creditsModeles.map(([t, a, id]) => `<a href="https://sketchfab.com/3d-models/${h(id)}">${h(t)}</a> par ${h(a)}`).join(', ')}. Sur l'ordinateur, le lion vient de <a href="https://game-icons.net">game-icons.net</a>, sous licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr">CC BY 3.0</a>, recoloré.</p>
+<p><a href="/">Retour au site</a></p></main>
+</body>
+</html>
+`);
 await writeFile('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${c.siteUrl}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
+await writeFile('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${c.siteUrl}/sitemap.xml\n`);
 console.log(`${pages.length} pages, ${projets.length} projets : ${projets.map((p) => p.titre).join(', ')}`);

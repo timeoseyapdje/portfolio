@@ -29,7 +29,7 @@ jobs:
       - run: node scripts/build.mjs
       - name: Publier s'il y a du nouveau
         run: |
-          git add -A '*.html' data sitemap.xml
+          git add -A '*.html' data sitemap.xml robots.txt
           git diff --cached --quiet && { echo "Rien de nouveau"; exit 0; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
