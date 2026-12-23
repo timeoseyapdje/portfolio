@@ -2,7 +2,7 @@
 // la chaise roule sur le chemin, entre elle et les objets.
 import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
-import { ALLURES, OBJETS, bulle, nuit, vehicule } from '#objets';
+import { ALLURES, TENU, OBJETS, bulle, nuit, vehicule } from '#objets';
 import { COUPES, creerVol } from '#vol';
 import { creerVoyage } from '#voyage';
 
@@ -95,6 +95,10 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
   const rayon = new THREE.Raycaster();
   const toucher = (x, y) => { rayon.setFromCamera(tmp2.set((x / L) * 2 - 1, -(y / H) * 2 + 1, 0), cam); const t = rayon.intersectObjects([...objets.filter((o) => o.visible).map((o) => o.userData.o), chaise], true)[0]; if (!t) return null; let n = t.object; while (n && n !== chaise && n.userData.i === undefined) n = n.parent; return n === chaise ? 'chaise' : n?.userData.i; };
 
+  /* Un objet au modèle lourd ne se charge que s'il va bientôt servir : trois arrêts avant lui, sur le plan, ou dès que le film a démarré. */
+  const attendus = new Set(objets.filter((g) => g.userData.o.userData.charger));
+  const approcher = (u) => attendus.forEach((g) => { const e = g.userData.i - u; if (vue === 'plan' || vue === 'contact' || (vue === 'apropos' ? calme || (v ?? 0) > 0.6 : vue !== 'perdu' && e < 3.2 && depuis > 0.5)) { attendus.delete(g); g.userData.o.userData.charger().then(() => { if (!calme) g.userData.p = 0; }); } }); // une fois là, il surgit avec son rebond
+
   function image(dt) {
     temps += dt; const k = (v) => (calme ? 1 : 1 - Math.exp(-v * dt)); reglages();
     const avant = thPerso;
@@ -104,7 +108,7 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
     for (const c in vise) vu[c] += (vise[c] - vu[c]) * k(c === 'th' ? 4.2 : 3.2);
     regard.lerp(souris, k(6)); nuit.value += ((sombre.matches ? 1 : 0) - nuit.value) * k(3); eclairage();
     /* fond : la couleur suit la position réelle de la caméra */
-    const u = ((vu.th / PAS) % N + N) % N; const i = Math.floor(u) % N; cible.copy(couleurs[i]).lerp(couleurs[(i + 1) % N], THREE.MathUtils.smoothstep(u - Math.floor(u), 0.25, 0.75)).lerp(blanc, vu.plan); if (film && plan) cible.lerp(tmpC.copy(TEINTES[plan.arret]).lerp(TEINTES[Math.min(6, plan.arret + 1)], plan.teinte), film); fond.copy(cible);
+    const u = ((vu.th / PAS) % N + N) % N; if (attendus.size) approcher(u); const i = Math.floor(u) % N; cible.copy(couleurs[i]).lerp(couleurs[(i + 1) % N], THREE.MathUtils.smoothstep(u - Math.floor(u), 0.25, 0.75)).lerp(blanc, vu.plan); if (film && plan) cible.lerp(tmpC.copy(TEINTES[plan.arret]).lerp(TEINTES[Math.min(6, plan.arret + 1)], plan.teinte), film); fond.copy(cible);
     /* caméra */
     const c = Math.cos(vu.th), s = Math.sin(vu.th); const centre = tmp.set(R * c, vu.regard, R * s);
     const x = (R - vu.dist) * c, z = (R - vu.dist) * s; const m = vu.plan;
@@ -143,6 +147,8 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
     if (enAvion) { chaise.position.set(0, 0, 0).applyMatrix4(vol.places.avion); chaise.scale.setScalar(1); } chaise.visible = !tourne || !voyage || scenario < COUPES[1] || scenario > 5.2;
     let dr = (enRoute ? versAvant : vise.plan ? Math.atan2(-Math.sin(thPerso), Math.cos(thPerso)) : versCam - (vue === 'apropos' ? 0.25 : 0.4)) - cap; dr -= TAU * Math.round(dr / TAU); cap += dr * k(comment === 'eternue' ? 14 : 9); if (enAvion) cap = 0;
     tour = Math.max(0, tour - dt / 1.3); chaise.rotation.y = cap + (tour ? (1 - tour) ** 2 * (3 - 2 * (1 - tour)) * TAU * 2 : 0);
+    /* Dans l'avion il reste face à la marche, et l'iPhone suit la chaise : il ne peut pas quitter ses mains. */
+    if (enAvion) { tour = 0; chaise.rotation.set(0, 0, 0); if (voyage) { const { telephone } = voyage.decors; telephone.position.copy(TENU.centre).add(chaise.position); } }
     repos = enRoute ? 0 : repos + dt; vers('code', calme || repos > 0.35 ? 1 : 0, 6);
     Object.assign(jeu, { t: temps, dt, roule: enRoute, allure, attend, pendu, filme: tourne && v > 0.25 && v < COUPES[0], vol: enAvion, appel: vue === 'contact', salut: vue === 'apropos' || Math.round(u) % N === 0 || Math.round(u) % N === N - 1 }); chaise.userData.animer(jeu);
     bulleT += dt; cri.visible = bulleT < 1.1 && depuis > 0.05; if (cri.visible) { const e = Math.min(1, bulleT * 7); const z = (1.25 + 0.25 * Math.sin(e * Math.PI)) * e * (bulleT > 0.9 ? (1.1 - bulleT) * 5 : 1); cri.scale.set(z, z * 0.625, 1); cri.position.set(chaise.position.x, chaise.position.y + (assis ? 2.25 : 1.75), chaise.position.z); }

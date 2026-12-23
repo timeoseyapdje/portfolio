@@ -46,7 +46,13 @@ const souder = (g, ...mobiles) => {
   return g;
 };
 /* Les modèles téléchargés (voir modeles/LICENCES.md). La chaise et l'ordinateur sont chargés avant de créer le monde ; le personnage et la chambre, plus lourds, arrivent ensuite. */
-const MODELES = {}; const gltf = (n) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/assets/modeles/${n}.glb`); export const modele = async (n) => (await gltf(n)).scene;
+const MODELES = {}; /* Les modèles sont compressés d'avance (gzip), car l'hébergeur ne compresse pas les .glb. Certains serveurs les décompressent d'eux-mêmes : on regarde les deux premiers octets. */
+const gltf = async (n) => {
+  const q = await fetch(`/assets/modeles/${n}.glb.gz`); if (!q.ok) throw new Error(`${n} : ${q.status}`); let b = await q.arrayBuffer(); const [x, y] = new Uint8Array(b, 0, 2);
+  if (x === 0x1f && y === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b, '');
+};
+ export const modele = async (n) => (await gltf(n)).scene;
 export const charger = async () => { [MODELES.chaise, MODELES.macbook] = await Promise.all([modele('chaise'), modele('macbook')]); };
 const alea = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 /* Le mouvement : prise d'élan, dépassement, décalage entre les pièces, amorti. */
@@ -512,7 +518,7 @@ function chambre() {
     ballon.rotation.x = -u * Math.PI * 6; if (filet) filet.scale.y = 1 + 0.35 * onde(part(u, 0.31, 0.5), 2, 3);
   };
   tirer(0);
-  modele('chambre').then((m) => {
+  g.userData.charger = () => modele('chambre').then((m) => { // seulement quand on s'en approche : c'est le plus lourd
     const vues = new Set();
     m.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; o.castShadow = !/^(Poster|Punaise|Socle)/.test(o.name); if (o.material.map) o.material.map.anisotropy = 8; if (!vues.has(o.material)) { vues.add(o.material); eclairer(o.material); } });
     const f = m.getObjectByName('net_BBallNetMaterial_0'); // le filet s'étire depuis l'arceau

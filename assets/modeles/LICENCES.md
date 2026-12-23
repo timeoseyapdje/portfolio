@@ -1,5 +1,7 @@
 # Modèles 3D
 
+Les fichiers sont compressés en gzip (`.glb.gz`) : `gzip -d` pour les rouvrir, `gzip -9` pour les remettre.
+
 `chaise.glb` : modelée pour ce site, tous droits réservés.
 
 `macbook.glb` : ordinateur et stickers modelés pour ce site. Dessins repris dans les stickers :
