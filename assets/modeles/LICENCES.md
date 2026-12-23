@@ -26,7 +26,7 @@ Les motifs Marvel, Dune, Dragon Ball, Michael Jackson et Lewis Hamilton sont des
 
 Miles Morales et Spider-Man appartiennent à Marvel : ce personnage est une création de fan.
 
-`chambre.glb` assemble les modèles ci-dessous, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Ils ont été modifiés : rotation, couleurs, pose de la panthère, triangles et textures réduits.
+`chambre.glb` assemble les modèles ci-dessous, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Ils ont été modifiés : rotation, couleurs, triangles et textures réduits.
 
 | Modèle | Auteur |
 | --- | --- |
@@ -35,7 +35,6 @@ Miles Morales et Spider-Man appartiennent à Marvel : ce personnage est une cré
 | [Dash Q400](https://sketchfab.com/3d-models/5b13a73be7d74161a3a9f9ce982a8345) | sofyankurniawan |
 | [BAe-146](https://sketchfab.com/3d-models/46c1fe94eaa74875b6c3ff8668e8da9f) | sofyankurniawan |
 | [Fokker F26](https://sketchfab.com/3d-models/c7b1738218aa4f81a4afaab56634d607) | RoboRail1 |
-| [Black panther](https://sketchfab.com/3d-models/7fca11c89cca4362a525c891a8345112) | kenchoo |
 | [Mercedes F1 2020](https://sketchfab.com/3d-models/0d97207d829441ba95952598f84e8d63) | Tyler_Kevin |
 | [Michael Schumacher 2002 Helmet, repeint](https://sketchfab.com/3d-models/516fd8f9a9e14aa8aeb675c6f2d9bdd4) | Flamestroke |
 | [Air Jordan 1 Chicago](https://sketchfab.com/3d-models/c4555969dd524b8c82bf65fcf08b80e8) | 0awx |
