@@ -16,4 +16,6 @@
 
 **Mouvement.** Chaque objet surgit avec un rebond quand on approche, puis joue sa scène une fois ; un clic la rejoue. Toutes suivent les mêmes principes d'animation (Disney, repris par Lasseter pour la 3D) : prise d'élan, étirement et tassement, dépassement, pièces décalées, amorti. Une scène commence et finit dans la même pose.
 
+**À propos, un film.** La page se regarde comme une keynote : une seule prise, au rythme du défilement (`assets/vol.js`). La caméra contourne la chaise, plonge dans l'écran du MacBook et ressort par celui de la calculatrice (raccord sur « 19,25 % »), file vers la carte ESP32, survole les autres projets, entre dans la chambre par la fenêtre, puis recule. Les textes arrivent de loin et passent devant nous au départ. En mouvement réduit, chaque chapitre est un plan fixe.
+
 **Garde-fous.** Défilement natif, jamais détourné. Toutes les pages se lisent sans 3D et sans JavaScript. `prefers-reduced-motion` coupe les déplacements et les rotations. Aucun son.

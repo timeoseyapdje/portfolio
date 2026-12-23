@@ -99,7 +99,10 @@ export function vehicule() {
   const siege = MODELES.chaise.clone(true); siege.scale.setScalar(0.85); siege.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); const chaise = groupe(siege);
   const ARCS = 9, BOUTS = 6; const arcs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 5), new THREE.MeshBasicMaterial(), ARCS * BOUTS); arcs.frustumCulled = false; arcs.visible = false; for (let i = 0; i < ARCS * BOUTS; i++) arcs.setColorAt(i, new THREE.Color(Math.floor(i / BOUTS) % 2 ? '#ffffff' : '#2F4BFF'));
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), H0 = new THREE.Vector3(0, 1, 0), a0 = new THREE.Vector3(), b0 = new THREE.Vector3(), d0 = new THREE.Vector3(), p0 = new THREE.Vector3(), q0 = new THREE.Vector3(), e0 = new THREE.Vector3(1, 1, 1);
-  const g = groupe(chaise, ordi, arcs);
+  /* Raccord du film de la page À propos : cet écran affiche ce que montre la calculatrice, au même cadrage. */
+  const raccord = plan(0.578, 0.386, toile(1024, 684, (x, l, H) => { const k = l / 512; x.fillStyle = '#c9f7d9'; x.fillRect(0, 0, l, H); x.fillStyle = '#0d3b22'; x.textAlign = 'right'; x.textBaseline = 'middle'; x.font = `800 condensed ${109 * k}px "Open Sans", sans-serif`; x.fillText('19,25 %', l - 24 * k, H / 2); }), [0, 0.21, -0.006], [0, Math.PI, 0]);
+  raccord.castShadow = false; raccord.material.transparent = true; raccord.visible = false; capot.add(raccord);
+  const g = groupe(chaise, ordi, arcs); g.userData.raccorder = (v) => { raccord.visible = v > 0; raccord.material.opacity = v; raccord.material.color.setRGB(1 - 0.24 * nuit.value, 1 - 0.2 * nuit.value, 1 - 0.09 * nuit.value); };
   /* jus, de 0 à 1 : l'électricité autour de la chaise. code : l'écran s'ouvre à l'arrêt. */
   g.userData.animer = ({ t, code, jus }) => {
     chaise.rotation.x = ordi.rotation.x = -jus * 0.1; capot.rotation.x = 0.3 - (1 - code) * 1.87; chaise.position.y = Math.sin(t * 40) * 0.006 * jus;

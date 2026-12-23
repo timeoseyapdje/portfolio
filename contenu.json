@@ -8,11 +8,23 @@
   "accroche": "Suivez-moi, je vous fais visiter. Chaque arrêt est un projet que j'ai construit.",
   "disponibilite": "Disponible en freelance",
   "apropos": [
-    "Je construis des applications web complètes : modèle de données, comptes et rôles, paiements, interface, mise en ligne.",
-    "Mes projets partent d'un usage précis. Nkap Control calcule la TVA camerounaise à 19,25 % et encaisse par MTN Money et Orange Money, parce que c'est ainsi que les entreprises paient à Douala.",
-    "Je vis maintenant à Strasbourg. Je continue le web, et je descends aussi d'un étage, vers l'électronique : microcontrôleurs, bus de communication, protocoles."
+    {
+      "titre": "De la base au bouton",
+      "texte": "Je construis des applications web complètes : modèle de données, comptes et rôles, paiements, interface, mise en ligne."
+    },
+    {
+      "titre": "Pensé pour Douala",
+      "texte": "Mes projets partent d'un usage précis. Nkap Control calcule la TVA camerounaise à 19,25 % et encaisse par MTN Money et Orange Money, parce que c'est ainsi que les entreprises paient à Douala."
+    },
+    {
+      "titre": "Maintenant, Strasbourg",
+      "texte": "Je vis maintenant à Strasbourg. Je continue le web, et je descends aussi d'un étage, vers l'électronique : microcontrôleurs, bus de communication, protocoles."
+    }
   ],
-  "masquer": ["sylver-screen-cinema", "geneva-hotel"],
+  "masquer": [
+    "sylver-screen-cinema",
+    "geneva-hotel"
+  ],
   "projets": [
     {
       "depot": "ChezNous",
@@ -24,12 +36,28 @@
       "couleur": "#F2B94E",
       "resume": "Une boutique et une marketplace multiculturelle pour quatre villes du Nouveau-Brunswick.",
       "points": [
-        ["Deux commerces en un", "La boutique vend les produits d'AkwaOne. La marketplace accueille des vendeurs indépendants : épicerie, mode, beauté, artisanat, cuisine maison et services."],
-        ["De la commande à la livraison", "Panier, suivi des commandes, messagerie entre acheteurs et vendeurs, espace vendeur avec abonnements, connexion par passkey."],
-        ["Malik répond aux clients", "L'assistant du service client utilise Claude. Il parle français et anglais, et passe la main à l'équipe pour les litiges et les paiements."]
+        [
+          "Deux commerces en un",
+          "La boutique vend les produits d'AkwaOne. La marketplace accueille des vendeurs indépendants : épicerie, mode, beauté, artisanat, cuisine maison et services."
+        ],
+        [
+          "De la commande à la livraison",
+          "Panier, suivi des commandes, messagerie entre acheteurs et vendeurs, espace vendeur avec abonnements, connexion par passkey."
+        ],
+        [
+          "Malik répond aux clients",
+          "L'assistant du service client utilise Claude. Il parle français et anglais, et passe la main à l'équipe pour les litiges et les paiements."
+        ]
       ],
       "note": "Version démo : boutiques fictives et paiements Stripe en mode test.",
-      "stack": ["JavaScript", "Tailwind CSS", "Supabase", "Stripe", "Claude API", "Vercel"],
+      "stack": [
+        "JavaScript",
+        "Tailwind CSS",
+        "Supabase",
+        "Stripe",
+        "Claude API",
+        "Vercel"
+      ],
       "site": "https://www.akwaone.ca"
     },
     {
@@ -42,9 +70,18 @@
       "couleur": "#4FD085",
       "resume": "Le logiciel de gestion des PME camerounaises : factures, trésorerie, stocks et rapports OHADA.",
       "points": [
-        ["Du devis au paiement", "Un devis accepté devient une facture en un clic, avec la TVA à 19,25 %. Le client reçoit un lien et paie par MTN Money ou Orange Money."],
-        ["Chacun ses droits", "L'entreprise crée ses postes et choisit, module par module, ce que chacun peut voir ou modifier."],
-        ["Une question sur les chiffres ?", "Nkap AI analyse les données de l'entreprise et répond en français, avec Claude."]
+        [
+          "Du devis au paiement",
+          "Un devis accepté devient une facture en un clic, avec la TVA à 19,25 %. Le client reçoit un lien et paie par MTN Money ou Orange Money."
+        ],
+        [
+          "Chacun ses droits",
+          "L'entreprise crée ses postes et choisit, module par module, ce que chacun peut voir ou modifier."
+        ],
+        [
+          "Une question sur les chiffres ?",
+          "Nkap AI analyse les données de l'entreprise et répond en français, avec Claude."
+        ]
       ],
       "stack": "auto",
       "site": "https://nkapcontrol.com"
@@ -58,12 +95,26 @@
       "date": "2026-11-09",
       "resume": "Une station de communication entre microcontrôleurs, du câble jusqu'au protocole.",
       "points": [
-        ["Le matériel", "Un ESP32 et un émetteur-récepteur MAX485, reliés aux autres stations par un bus RS485."],
-        ["Le signal", "Les bits circulent en codage Manchester : l'horloge voyage avec les données, sur la même ligne."],
-        ["Le langage", "Un format de datagramme défini pour le projet permet aux stations d'échanger leurs données."]
+        [
+          "Le matériel",
+          "Un ESP32 et un émetteur-récepteur MAX485, reliés aux autres stations par un bus RS485."
+        ],
+        [
+          "Le signal",
+          "Les bits circulent en codage Manchester : l'horloge voyage avec les données, sur la même ligne."
+        ],
+        [
+          "Le langage",
+          "Un format de datagramme défini pour le projet permet aux stations d'échanger leurs données."
+        ]
       ],
       "note": "Projet réalisé en équipe.",
-      "stack": ["ESP32", "MAX485", "RS485", "Codage Manchester"]
+      "stack": [
+        "ESP32",
+        "MAX485",
+        "RS485",
+        "Codage Manchester"
+      ]
     },
     {
       "depot": "price-tracker",
@@ -75,11 +126,24 @@
       "couleur": "#8FB0FF",
       "resume": "Un entraînement au TOEIC contre la montre, avec 990 points en ligne de mire.",
       "points": [
-        ["66 questions originales", "Grammaire, textes à trous et compréhension écrite, tirées au hasard sans répétition immédiate."],
-        ["Comprendre tout de suite", "Chaque réponse est corrigée sur le moment, avec une courte explication."],
-        ["Travailler ses points faibles", "L'application repère les catégories les moins réussies et propose une session dessus. Tout reste dans le navigateur, sans compte."]
+        [
+          "66 questions originales",
+          "Grammaire, textes à trous et compréhension écrite, tirées au hasard sans répétition immédiate."
+        ],
+        [
+          "Comprendre tout de suite",
+          "Chaque réponse est corrigée sur le moment, avec une courte explication."
+        ],
+        [
+          "Travailler ses points faibles",
+          "L'application repère les catégories les moins réussies et propose une session dessus. Tout reste dans le navigateur, sans compte."
+        ]
       ],
-      "stack": ["HTML", "CSS", "JavaScript"],
+      "stack": [
+        "HTML",
+        "CSS",
+        "JavaScript"
+      ],
       "site": "https://price-tracker-sand.vercel.app"
     },
     {
@@ -91,11 +155,24 @@
       "couleur": "#F0935A",
       "resume": "Le site d'un atelier de couture sur mesure à Yaoundé.",
       "points": [
-        ["Un atelier et son savoir-faire", "Robes, tenues traditionnelles et ensembles de cérémonie, taillés dans le pagne, le wax ou la dentelle choisis par le client."],
-        ["Voir avant de commander", "La galerie montre les créations portées, dont tout un cortège de mariage à Strasbourg."],
-        ["Prendre rendez-vous", "Le client écrit à l'atelier sur WhatsApp. Pendant le chargement, une aiguille s'enfile."]
+        [
+          "Un atelier et son savoir-faire",
+          "Robes, tenues traditionnelles et ensembles de cérémonie, taillés dans le pagne, le wax ou la dentelle choisis par le client."
+        ],
+        [
+          "Voir avant de commander",
+          "La galerie montre les créations portées, dont tout un cortège de mariage à Strasbourg."
+        ],
+        [
+          "Prendre rendez-vous",
+          "Le client écrit à l'atelier sur WhatsApp. Pendant le chargement, une aiguille s'enfile."
+        ]
       ],
-      "stack": ["HTML", "CSS", "JavaScript"],
+      "stack": [
+        "HTML",
+        "CSS",
+        "JavaScript"
+      ],
       "site": "https://afrischen.vercel.app"
     },
     {
@@ -107,12 +184,26 @@
       "date": "2026-05-15",
       "resume": "Une marketplace de Douala : plusieurs vendeurs, une seule livraison.",
       "points": [
-        ["Un panier, plusieurs boutiques", "Le client compose sa commande chez différents vendeurs et reçoit tout en une fois."],
-        ["Un espace pour les partenaires", "Chaque vendeur gère ses produits et suit ses commandes."],
-        ["Une vue d'ensemble", "L'administration réunit clients, fournisseurs, commandes et statistiques."]
+        [
+          "Un panier, plusieurs boutiques",
+          "Le client compose sa commande chez différents vendeurs et reçoit tout en une fois."
+        ],
+        [
+          "Un espace pour les partenaires",
+          "Chaque vendeur gère ses produits et suit ses commandes."
+        ],
+        [
+          "Une vue d'ensemble",
+          "L'administration réunit clients, fournisseurs, commandes et statistiques."
+        ]
       ],
       "note": "Interface réalisée en équipe, avec des données de démonstration.",
-      "stack": ["React", "TypeScript", "TanStack Start", "Tailwind CSS"],
+      "stack": [
+        "React",
+        "TypeScript",
+        "TanStack Start",
+        "Tailwind CSS"
+      ],
       "code": "https://github.com/tchomgomotcheuye/ShopLink-Front"
     },
     {
@@ -124,31 +215,113 @@
       "couleur": "#C3E86B",
       "resume": "Le site du Collège La Conquête, à Douala, réalisé en équipe avec d'autres élèves.",
       "points": [
-        ["Présenter le collège", "Formations, inscriptions, clubs et événements."],
-        ["Donner les nouvelles", "Colco News suit la vie du collège au fil de l'année."],
-        ["Un compte par élève", "Chacun se connecte avec son matricule."]
+        [
+          "Présenter le collège",
+          "Formations, inscriptions, clubs et événements."
+        ],
+        [
+          "Donner les nouvelles",
+          "Colco News suit la vie du collège au fil de l'année."
+        ],
+        [
+          "Un compte par élève",
+          "Chacun se connecte avec son matricule."
+        ]
       ],
-      "stack": ["PHP", "MySQL", "JavaScript", "Figma"],
+      "stack": [
+        "PHP",
+        "MySQL",
+        "JavaScript",
+        "Figma"
+      ],
       "site": "https://colco.page.gd"
     }
   ],
   "creditsModeles": [
-    ["Gaming Bedroom", "Nachoap", "239cfcf9c0774a62a36060492f19526d"],
-    ["Basketball Hoop", "alechuxley", "2dc0a999ab8c4d378dd3256a6a6619a6"],
-    ["Dash Q400", "sofyankurniawan", "5b13a73be7d74161a3a9f9ce982a8345"],
-    ["BAe-146", "sofyankurniawan", "46c1fe94eaa74875b6c3ff8668e8da9f"],
-    ["Fokker F26", "RoboRail1", "c7b1738218aa4f81a4afaab56634d607"],
-    ["Black panther", "kenchoo", "7fca11c89cca4362a525c891a8345112"],
-    ["Mercedes F1 2020", "Tyler_Kevin", "0d97207d829441ba95952598f84e8d63"],
-    ["Michael Schumacher 2002 Helmet, repeint", "Flamestroke", "516fd8f9a9e14aa8aeb675c6f2d9bdd4"],
-    ["Air Jordan 1 Chicago", "0awx", "c4555969dd524b8c82bf65fcf08b80e8"],
-    ["Nike Shoes (Air Force 1)", "FernandoCaprio", "2e54adf76ecd4db5b3ad2ad4fbb15582"],
-    ["Nike Kobe 6", "boost5u", "d3bac7e506ce4a258633085cc88f2739"],
-    ["LeBron 8", "leadblacktech", "0b4a14ab329e40b49b35d37f40ecced2"],
-    ["Jordan 4", "THE-OFFICIAL-SRUSH651", "6dbcc8c84c424800ba7815005c7533b4"],
-    ["Kyrie Low 5", "miakolanowski", "6f4d1f3c28534cac8f37e44e4e96e0ff"],
-    ["Nike Zoom Freak 3", "mtaesiri", "3e3fe8cbf9a6496494377b01a2a54a3a"],
-    ["Harden Vol. 4", "Leighton.M", "3a99f436801842deba348bcf487ce1f5"],
-    ["Kobe 1 Protro", "THE-OFFICIAL-SRUSH651", "d53b8a3743f748f7bae09a2f10747c07"]
+    [
+      "Gaming Bedroom",
+      "Nachoap",
+      "239cfcf9c0774a62a36060492f19526d"
+    ],
+    [
+      "Basketball Hoop",
+      "alechuxley",
+      "2dc0a999ab8c4d378dd3256a6a6619a6"
+    ],
+    [
+      "Dash Q400",
+      "sofyankurniawan",
+      "5b13a73be7d74161a3a9f9ce982a8345"
+    ],
+    [
+      "BAe-146",
+      "sofyankurniawan",
+      "46c1fe94eaa74875b6c3ff8668e8da9f"
+    ],
+    [
+      "Fokker F26",
+      "RoboRail1",
+      "c7b1738218aa4f81a4afaab56634d607"
+    ],
+    [
+      "Black panther",
+      "kenchoo",
+      "7fca11c89cca4362a525c891a8345112"
+    ],
+    [
+      "Mercedes F1 2020",
+      "Tyler_Kevin",
+      "0d97207d829441ba95952598f84e8d63"
+    ],
+    [
+      "Michael Schumacher 2002 Helmet, repeint",
+      "Flamestroke",
+      "516fd8f9a9e14aa8aeb675c6f2d9bdd4"
+    ],
+    [
+      "Air Jordan 1 Chicago",
+      "0awx",
+      "c4555969dd524b8c82bf65fcf08b80e8"
+    ],
+    [
+      "Nike Shoes (Air Force 1)",
+      "FernandoCaprio",
+      "2e54adf76ecd4db5b3ad2ad4fbb15582"
+    ],
+    [
+      "Nike Kobe 6",
+      "boost5u",
+      "d3bac7e506ce4a258633085cc88f2739"
+    ],
+    [
+      "LeBron 8",
+      "leadblacktech",
+      "0b4a14ab329e40b49b35d37f40ecced2"
+    ],
+    [
+      "Jordan 4",
+      "THE-OFFICIAL-SRUSH651",
+      "6dbcc8c84c424800ba7815005c7533b4"
+    ],
+    [
+      "Kyrie Low 5",
+      "miakolanowski",
+      "6f4d1f3c28534cac8f37e44e4e96e0ff"
+    ],
+    [
+      "Nike Zoom Freak 3",
+      "mtaesiri",
+      "3e3fe8cbf9a6496494377b01a2a54a3a"
+    ],
+    [
+      "Harden Vol. 4",
+      "Leighton.M",
+      "3a99f436801842deba348bcf487ce1f5"
+    ],
+    [
+      "Kobe 1 Protro",
+      "THE-OFFICIAL-SRUSH651",
+      "d53b8a3743f748f7bae09a2f10747c07"
+    ]
   ]
 }
