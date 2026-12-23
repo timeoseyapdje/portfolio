@@ -73,26 +73,20 @@ const basket = (teinte) => {
       cyl(0.066, 0.068, 0.1, teinte, [0, 0.085, -0.01]), tore(0.06, 0.017, NOIR, [0, 0.135, -0.01], [Math.PI / 2, 0, 0]), bloc(0.06, 0.12, 0.02, '#ffffff', [0, 0.1, 0.06], [-0.25, 0, 0], 0.01), ...[0, 1, 2, 3].map((i) => tube([[-0.045, 0.05 + i * 0.025, 0.1 - i * 0.014], [0, 0.062 + i * 0.025, 0.112 - i * 0.014], [0.045, 0.05 + i * 0.025, 0.1 - i * 0.014]], 0.006, NOIR)));
 };
 
-/* Portrait du logo : une lettre par pixel (# noir, o blanc). */
-export const PORTRAIT = `
-......#######......
-.....#########.....
-....###########....
-....###########....
-....###ooooo###....
-....##ooooooo##....
-....###########....
-....##oo#o#oo##....
-....##oo#o#oo##....
-.....####o####.....
-.....#ooooooo#.....
-......#ooooo#......
-.......#####.......
-.......#ooo#.......
-....####ooo#####...
-..###############..
-.#################.
-###################`.trim().split('\n');
+/* Le logo : une araignée dans son anneau, en argent. Même tracé que favicon.svg. */
+export const ARAIGNEE = 'M-4 -19L-15 -29L-11 -46L-7 -33L0 -28L7 -33L11 -46L15 -29L4 -19L12 -16L15 -2L8 8L13 27L0 54L-13 27L-8 8L-15 -2L-12 -16Z M6 -15L42 -40L24 -100L56 -36L10 -6Z M10 -7L60 -24L46 -84L74 -19L12 1Z M12 -1L74 8L46 94L60 14L10 8Z M10 6L54 26L24 106L41 30L6 14Z M-6 -15L-42 -40L-24 -100L-56 -36L-10 -6Z M-10 -7L-60 -24L-46 -84L-74 -19L-12 1Z M-12 -1L-74 8L-46 94L-60 14L-10 8Z M-10 6L-54 26L-24 106L-41 30L-6 14Z';
+const logo = (x, ech = 1) => {
+  const c = x.createLinearGradient(-90, -100, 90, 100); [[0, '#ffffff'], [0.28, '#aeb5c0'], [0.5, '#f6f8fb'], [0.72, '#7f8793'], [1, '#e3e7ed']].forEach((e) => c.addColorStop(...e));
+  x.save(); x.scale(ech, ech); x.fillStyle = x.strokeStyle = c; x.lineWidth = 7; x.beginPath(); x.arc(0, 0, 78, 0, 7); x.stroke(); x.fill(new Path2D(ARAIGNEE)); x.restore();
+};
+/* Le dos de l'ordinateur : un autocollant par passion, le logo au centre. */
+const capotColle = () => toile(1200, 800, (x, l, H) => {
+  x.fillStyle = '#d3d6dc'; x.fillRect(0, 0, l, H);
+  [[170, 150, -0.12, 250, 170, '#111113', IMAGES.mot(x, '</>', 112, '#FF3B52')], [440, 140, 0.09, 200, 190, '#3a5bd9', IMAGES.toile(x)], [720, 135, -0.07, 210, 190, '#f0a24a', IMAGES.dune(x)], [1010, 150, 0.1, 200, 205, '#2a2350', IMAGES.michael(x)],
+    [165, 400, 0.1, 210, 210, '#7B5CFF', IMAGES.manette(x), 105], [1030, 410, -0.09, 190, 190, '#fff1d0', IMAGES.boule(x), 95],
+    [170, 655, -0.08, 220, 170, '#8fd3ea', IMAGES.basket(x)], [445, 665, 0.08, 190, 175, ROUGE, IMAGES.clap(x)], [725, 670, -0.06, 185, 185, '#17171c', IMAGES.ballon(x), 93], [1015, 660, 0.09, 200, 205, '#e9574b', IMAGES.cathedrale(x)]].forEach(([px, py, a, L, h, f, d, ray = 26]) => autocollant(x, [px, py, a, L, h, f, ray], d));
+  autocollant(x, [598, 400, 0, 300, 300, '#15151b', 150], () => logo(x, 1.22));
+});
 
 /* ---------- Timéo, tisseur de toile et développeur ---------- */
 const PEAU = '#96613F'; // une seule valeur à changer pour ajuster le teint
@@ -181,15 +175,7 @@ export function personnage() {
   const jg = jambe(-1); const jd = jambe(1); const bg = bras(-1); const bd = bras(1); const tire = new THREE.Object3D(); tire.position.y = -0.06; bd.userData.m.add(tire);
 
   /* L'ordinateur portable en aluminium et ses autocollants, côté visiteur. */
-  const stickers = toile(1200, 800, (x, l, H) => {
-    x.fillStyle = '#d3d6dc'; x.fillRect(0, 0, l, H);
-    const colle = (px, py, a, L, h, fond, dessin, r = 26) => { x.save(); x.translate(px, py); x.rotate(a); x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 8; x.shadowOffsetY = 4; x.fillStyle = '#fff'; x.beginPath(); x.roundRect(-L / 2 - 11, -h / 2 - 11, L + 22, h + 22, r + 9); x.fill(); x.shadowColor = 'transparent'; x.fillStyle = fond; x.beginPath(); x.roundRect(-L / 2, -h / 2, L, h, r); x.fill(); dessin(L, h); x.restore(); };
-    const mot = (t, taille, c = '#fff') => () => ecrit(x, t, taille, 0, 4, c);
-    colle(190, 150, -0.14, 250, 170, '#111113', mot('</>', 112, '#FF3B52')); colle(470, 120, 0.1, 150, 150, '#F7DF1E', mot('JS', 88, '#111')); colle(700, 160, -0.08, 190, 190, '#12202b', () => { x.strokeStyle = '#5ED3F3'; x.lineWidth = 9; for (let i = 0; i < 3; i++) { x.save(); x.rotate((i * Math.PI) / 3); x.beginPath(); x.ellipse(0, 0, 76, 29, 0, 0, 7); x.stroke(); x.restore(); } x.fillStyle = '#5ED3F3'; x.beginPath(); x.arc(0, 0, 14, 0, 7); x.fill(); }, 95);
-    colle(975, 140, 0.12, 280, 130, '#14574F', mot('STRASBOURG', 40)); colle(150, 380, 0.12, 170, 170, '#3178C6', mot('TS', 92)); colle(395, 350, -0.1, 210, 210, ROUGE, () => { x.strokeStyle = x.fillStyle = '#111'; x.lineWidth = 11; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.ellipse(0, -18, 16, 18, 0, 0, 7); x.ellipse(0, 24, 21, 33, 0, 0, 7); x.fill(); for (const c of [-1, 1]) for (const [a, b, d, e, f] of [[-14, 44, -42, 34, -78], [-4, 62, -22, 76, -56], [8, 62, 24, 76, 58], [18, 42, 46, 34, 80]]) { x.beginPath(); x.moveTo(0, a); x.lineTo(c * b, d); x.lineTo(c * e, f); x.stroke(); } }, 105);
-    colle(690, 400, 0.05, 250, 130, '#21c45d', mot('git push', 48, '#0b2b17')); colle(975, 360, -0.13, 200, 200, '#FFC21A', () => { x.fillStyle = '#111'; x.beginPath(); x.moveTo(18, -84); x.lineTo(-50, 14); x.lineTo(-8, 14); x.lineTo(-20, 84); x.lineTo(50, -18); x.lineTo(8, -18); x.closePath(); x.fill(); }, 100);
-    colle(170, 630, -0.08, 250, 150, '#F2B94E', mot('AkwaOne', 50, '#111')); colle(450, 640, 0.09, 200, 150, '#7B5CFF', mot('{ }', 92)); colle(700, 640, -0.06, 210, 170, '#111113', mot('>_', 104, '#5CFF9D')); colle(985, 620, 0.1, 290, 160, '#FF1F8F', () => { ecrit(x, '404', 80, 0, -22, '#fff'); ecrit(x, 'SOMMEIL', 36, 0, 42, '#fff'); });
-  });
+  const stickers = capotColle();
   const alu = mat('#c3c7ce', { metalness: 0.35, roughness: 0.35 }); const capot = groupe(bloc(0.6, 0.4, 0.016, alu, [0, 0.2, 0], [], 0.007), plan(0.576, 0.384, stickers, [0, 0.2, 0.0095]), plan(0.56, 0.36, toile(420, 270, (x, l, H) => { x.fillStyle = '#14141a'; x.fillRect(0, 0, l, H); for (let i = 0; i < 11; i++) { x.fillStyle = ['#FF3B52', '#5CFF9D', '#FFC21A', '#8FAEFF'][i % 4]; x.fillRect(24 + (i % 3) * 26, 20 + i * 22, 70 + alea(i) * 200, 9); } }), [0, 0.2, -0.0095], [0, Math.PI, 0]));
   capot.position.set(0, 0.008, 0.19); const ordi = groupe(bloc(0.6, 0.018, 0.4, alu, [0, 0, 0], [], 0.008), bloc(0.5, 0.004, 0.17, '#1d1d22', [0, 0.01, 0.04], [], 0.002), capot); ordi.position.set(0, 0.665, 0.4); ordi.visible = false;
 
@@ -283,7 +269,7 @@ function classeur(devant, feuilles, sceau) {
 const tampon = (texte, l, pos, rot) => { const H = l * 0.3; const t = toile(800, 240, (x, L, h) => { x.clearRect(0, 0, L, h); x.strokeStyle = '#C22A1C'; x.lineWidth = 13; x.strokeRect(16, 16, L - 32, h - 32); x.lineWidth = 5; x.strokeRect(36, 36, L - 72, h - 72); ecrit(x, texte, texte.length > 10 ? 104 : 128, L / 2, h * 0.53, '#C22A1C'); x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 420; i++) { x.globalAlpha = 0.25 + alea(i) * 0.6; x.beginPath(); x.arc(alea(i + 50) * L, alea(i + 700) * h, 0.8 + alea(i + 90) * 4, 0, 7); x.fill(); } x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }); const o = pose(new THREE.PlaneGeometry(l, H), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.9 }), pos, rot); o.castShadow = false; return o; };
 function dossier(couleurs = []) {
   // sa photo : le portrait en pixels du logo, tenue par un trombone
-  const photo = groupe(plan(0.98, 0.98, toile(490, 490, (x, l) => { x.fillStyle = '#e9e7e2'; x.fillRect(0, 0, l, l); for (let i = 0; i < 260; i++) { x.globalAlpha = 0.06; x.fillStyle = i % 2 ? '#777' : '#fff'; x.beginPath(); x.arc(alea(i) * l, alea(i + 300) * l, alea(i + 600) * 40, 0, 7); x.fill(); } x.globalAlpha = 1; PORTRAIT.forEach((r, j) => [...r].forEach((k, i) => { if (k === '#' || k === 'o') { x.fillStyle = k === '#' ? '#1b1b1f' : '#ffffff'; x.fillRect(55 + i * 20, 70 + j * 20, 20.5, 20.5); } })); }), [0, 0, 0.008]), bloc(0.99, 0.99, 0.008, '#f3f1ec', [0, 0, 0], [], 0.002));
+  const photo = groupe(plan(0.98, 0.98, toile(490, 490, (x, l) => { x.fillStyle = '#15151b'; x.fillRect(0, 0, l, l); x.save(); x.translate(l / 2, l / 2); logo(x, 2.35); x.restore(); }), [0, 0, 0.008]), bloc(0.99, 0.99, 0.008, '#f3f1ec', [0, 0, 0], [], 0.002));
   photo.position.set(0.82, 1.66, 0.045); photo.rotation.z = -0.035; const trombone = tube([[0.03, -0.16, 0], [0.03, 0.12, 0], [-0.03, 0.17, 0.004], [-0.09, 0.12, 0], [-0.09, -0.2, 0], [-0.02, -0.27, 0.004], [0.075, -0.2, 0], [0.075, 0.16, 0]].map(([x, y, z]) => [x * 0.9, y, z]), 0.011, mat('#9aa0aa', METAL)); trombone.position.set(0.72, 2.12, 0.065);
   const sceau = tampon('TOP SECRET', 1.12, [-0.86, 1.68, 0.032], [0, 0, 0.2]); return classeur(groupe(sceau, photo, trombone), couleurs.slice(0, 5), sceau);
 }
@@ -538,6 +524,7 @@ const IMAGES = {
   // la cathédrale et sa flèche unique
   cathedrale: (x) => () => { disque(x, '#ffc9a8', 44, -56, 20); x.fillStyle = '#5b1f2a'; x.fillRect(-46, -20, 92, 130); forme(x, '#5b1f2a', [-44, -20], [-36, -58], [-27, -104], [-18, -58], [-10, -20]); disque(x, '#ffd34d', 0, 18, 15); disque(x, '#5b1f2a', 0, 18, 6); for (const c of [-30, 0, 30]) { x.fillStyle = '#ffc9a8'; x.beginPath(); x.moveTo(c - 9, 110); x.lineTo(c - 9, 66); x.quadraticCurveTo(c, 46, c + 9, 66); x.lineTo(c + 9, 110); x.fill(); } },
   clap: (x) => () => { x.fillStyle = '#fff'; x.fillRect(-64, -14, 128, 72); x.save(); x.translate(-64, -20); x.rotate(-0.2); for (let i = 0; i < 6; i++) { x.fillStyle = i % 2 ? '#fff' : '#17171c'; x.fillRect(i * 22, -18, 22, 22); } x.restore(); ecrit(x, 'ACTION', 30, 0, 24, '#17171c'); },
+  ballon: (x) => () => { disque(x, '#f08a2c', 0, 0, 72); x.strokeStyle = '#17171c'; x.lineWidth = 6; for (const [a, b, c, d, e] of [[0, 0, 72, 0, 7], [-92, 0, 62, -0.95, 0.95], [92, 0, 62, 2.2, 4.1]]) { x.beginPath(); x.arc(a, b, c, d, e); x.stroke(); } x.beginPath(); x.moveTo(-72, 0); x.lineTo(72, 0); x.moveTo(0, -72); x.lineTo(0, 72); x.stroke(); },
   mot: (x, t, taille, c = '#fff') => () => ecrit(x, t, taille, 0, 4, c),
 };
 function boite() {
@@ -546,8 +533,14 @@ function boite() {
   // le coffre est creux : on voit l'intérieur quand la porte s'ouvre
   b.add(bloc(1.5, 0.07, 1.05, m, [0, 0.035, 0], [], 0.03), bloc(0.07, 1.6, 1.05, m, [-0.715, 0.8, 0], [], 0.03), bloc(0.07, 1.6, 1.05, m, [0.715, 0.8, 0], [], 0.03), bloc(1.5, 1.6, 0.07, m, [0, 0.8, -0.49], [], 0.03), bloc(1.6, 0.13, 1.2, m, [0, 1.63, 0.03], [], 0.06), bloc(1.5, 0.42, 0.1, m, [0, 1.37, 0.475], [], 0.03));
   b.add(bloc(0.98, 0.13, 0.03, '#0d0d10', [0, 1.41, 0.52], [], 0.03), bloc(1.06, 0.05, 0.11, m, [0, 1.505, 0.565], [0.5, 0, 0], 0.02), plan(1.3, 0.13, face(1040, 104, (x) => ecrit(x, 'LETTRES ET MESSAGES', 62, 520, 56), bleu), [0, 1.24, 0.527]));
-  const dedans = plan(1.34, 1.12, face(1072, 896, (x) => { x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, 0, 1072, 896);
-    autocollant(x, [230, 220, -0.1, 290, 190, '#17171c', 24], IMAGES.mot(x, 'while(1)', 62, '#5CFF9D')); autocollant(x, [560, 230, 0.1, 190, 190, '#2F6BFF', 95], IMAGES.manette(x)); autocollant(x, [860, 210, -0.06, 200, 190, '#fff1d0', 24], IMAGES.paille(x)); autocollant(x, [240, 570, 0.1, 190, 190, ROUGE, 95], IMAGES.toile(x)); autocollant(x, [550, 580, -0.08, 270, 170, '#7B5CFF', 24], IMAGES.mot(x, 'GG', 120)); autocollant(x, [860, 570, 0.08, 190, 190, '#17171c', 24], IMAGES.monstre(x)); }), [0, 0.62, -0.45]); b.add(dedans);
+  const eclaire = (o) => { o.material = new THREE.MeshStandardMaterial({ map: o.material.map, emissive: '#ffffff', emissiveMap: o.material.map, emissiveIntensity: 0.42, roughness: 0.6 }); return o; };
+  b.add(eclaire(plan(1.36, 1.1, face(1360, 1100, (x) => {
+    [[270, 220, -0.08, 1.5, 200, 200, '#3a5bd9', IMAGES.toile(x)], [690, 225, 0.06, 1.5, 220, 200, '#f0a24a', IMAGES.dune(x)], [1090, 225, -0.05, 1.5, 200, 205, '#2a2350', IMAGES.michael(x)], [270, 560, 0.07, 1.45, 210, 160, '#7B5CFF', IMAGES.manette(x)], [690, 570, -0.05, 1.5, 230, 140, '#17171c', IMAGES.mot(x, '</>', 100, '#5CFF9D')], [1090, 565, 0.08, 1.5, 180, 180, '#fff1d0', IMAGES.boule(x)], [270, 880, -0.06, 1.45, 200, 170, '#8fd3ea', IMAGES.basket(x)], [690, 880, 0.05, 1.45, 200, 170, ROUGE, IMAGES.clap(x)], [1090, 880, -0.07, 1.45, 170, 170, '#17171c', IMAGES.ballon(x)]]
+      .forEach(([px, py, a, e, L, h, f, d]) => { x.save(); x.translate(px, py); x.scale(e, e); autocollant(x, [0, 0, a, L, h, f, 24], d); x.restore(); });
+  }), [0, 0.62, -0.45])), ...[-1, 1].map((c) => eclaire(plan(0.86, 1.1, face(860, 1100, (x) => {
+    (c < 0 ? [[430, 260, 0.08, '#e9574b', IMAGES.cathedrale(x)], [430, 720, -0.08, '#8fd3ea', IMAGES.paille(x)]] : [[430, 260, -0.08, '#17171c', IMAGES.monstre(x)], [430, 720, 0.08, '#e05a1f', IMAGES.ninja(x)]])
+      .forEach(([px, py, a, f, d]) => { x.save(); x.translate(px, py); x.scale(1.9, 1.9); autocollant(x, [0, 0, a, 210, 190, f, 24], d); x.restore(); });
+  }), [c * 0.672, 0.62, 0], [0, (-c * Math.PI) / 2, 0]))));
   const porte = groupe(bloc(1.36, 1.06, 0.06, m, [0.68, 0, 0], [], 0.025), plan(1.3, 1.0, face(1300, 1000, (x) => {
     x.strokeStyle = '#d9a800'; x.lineWidth = 6; x.strokeRect(14, 14, 1272, 972);
     autocollant(x, [205, 180, -0.1, 200, 190, '#3a5bd9', 24], IMAGES.toile(x)); autocollant(x, [480, 170, 0.07, 200, 190, '#f0a24a', 24], IMAGES.dune(x)); autocollant(x, [760, 180, -0.06, 190, 200, '#2a2350', 24], IMAGES.michael(x)); autocollant(x, [1070, 170, 0.1, 250, 170, '#17171c', 26], IMAGES.mot(x, '</>', 108, '#FF3B52'));
@@ -559,8 +552,8 @@ function boite() {
   const cotes = (s, dessin) => plan(0.94, 1.42, face(752, 1136, dessin), [s * 0.752, 0.78, 0], [0, (s * Math.PI) / 2, 0]);
   b.add(cotes(1, (x) => { autocollant(x, [230, 240, -0.1, 200, 190, '#f0a24a', 24], IMAGES.dune(x)); autocollant(x, [530, 330, 0.12, 190, 190, '#17171c', 95], IMAGES.monstre(x)); autocollant(x, [370, 640, -0.06, 420, 170, bleu, 26], IMAGES.mot(x, 'NEW GAME +', 58)); autocollant(x, [250, 910, 0.1, 170, 170, '#8fd3ea', 85], IMAGES.boule(x)); autocollant(x, [530, 900, -0.1, 180, 170, ROUGE, 24], IMAGES.clap(x)); }),
     cotes(-1, (x) => { autocollant(x, [240, 250, 0.1, 190, 200, '#2a2350', 24], IMAGES.michael(x)); autocollant(x, [530, 300, -0.1, 200, 190, '#3a5bd9', 24], IMAGES.toile(x)); autocollant(x, [370, 620, 0.06, 400, 170, '#17171c', 26], IMAGES.mot(x, 'git commit', 60, '#5CFF9D')); autocollant(x, [240, 900, -0.1, 200, 180, '#fff1d0', 24], IMAGES.paille(x)); autocollant(x, [530, 900, 0.08, 190, 190, '#7B5CFF', 95], IMAGES.manette(x)); }));
-  b.position.y = 0.82; b.rotation.y = -0.42;
-  const pied = groupe(bloc(0.3, 0.8, 0.3, '#5b616c', [0, 0.42, 0], [], 0.03), bloc(0.95, 0.07, 0.75, '#474c55', [0, 0.035, 0], [], 0.03)); pied.rotation.y = -0.42;
+  b.position.y = 0.82; b.rotation.y = 0.12;
+  const pied = groupe(bloc(0.3, 0.8, 0.3, '#5b616c', [0, 0.42, 0], [], 0.03), bloc(0.95, 0.07, 0.75, '#474c55', [0, 0.035, 0], [], 0.03)); pied.rotation.y = 0.12;
 
   /* L'enveloppe : rabat en relief, cachet de cire et liseré par avion ; timbre et adresse au dos. */
   const l = 0.98, H = 0.64; const papier = '#fffaf0'; const liseré = (x, L, h) => { x.fillStyle = papier; x.fillRect(0, 0, L, h); x.save(); x.beginPath(); x.rect(0, 0, L, h); x.rect(26, 26, L - 52, h - 52); x.clip('evenodd'); for (let i = -h; i < L + h; i += 96) { forme(x, ROUGE, [i, 0], [i + 34, 0], [i + 34 - h, h], [i - h, h]); forme(x, bleu, [i + 48, 0], [i + 82, 0], [i + 82 - h, h], [i + 48 - h, h]); } x.restore(); };
@@ -570,14 +563,14 @@ function boite() {
   const rabat = groupe(pose(new THREE.ExtrudeGeometry(tri, { depth: 0.006, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 }), '#f3e9d6')); rabat.position.set(0, H / 2 - 0.01, 0.02); rabat.rotation.x = -0.05;
   const cachet = groupe(cyl(0.088, 0.096, 0.03, '#B3122B', [0, 0, 0], [Math.PI / 2, 0, 0], 24), tore(0.066, 0.009, '#d6243f', [0, 0, 0.016]), boule(0.02, '#d6243f', [0, 0.016, 0.016]), boule(0.027, '#d6243f', [0, -0.018, 0.014]), ...[-1, 1].flatMap((c) => [0.03, 0.005, -0.022].map((y, i) => tube([[0, y * 0.5, 0.017], [c * 0.034, y + 0.012 * (1 - i), 0.02], [c * 0.048, y + 0.026 * (1 - i), 0.017]], 0.005, '#d6243f')))); cachet.position.set(0, -0.045, 0.045);
   const lettre = groupe(bloc(l, H, 0.024, papier, [0, 0, 0], [], 0.01), plan(l - 0.012, H - 0.012, devant, [0, 0, 0.0135]), plan(l - 0.012, H - 0.012, dos, [0, 0, -0.0135], [0, Math.PI, 0]), rabat, cachet);
-  const g = groupe(b, pied, lettre); const fente = new THREE.Vector3(-0.21, 2.23, 0.52); const depart = new THREE.Vector3(1.28, 2.55, 0.75);
+  const g = groupe(b, pied, lettre); const fente = new THREE.Vector3(0.06, 2.23, 0.55); const depart = new THREE.Vector3(1.28, 2.55, 0.75);
   const envois = Array.from({ length: 7 }, (_, i) => { const p = groupe(bloc(0.3, 0.2, 0.012, papier, [0, 0, 0], [], 0.004), plan(0.29, 0.19, devant, [0, 0, 0.008])); p.visible = false; g.add(p); return p; }); g.userData.duree = 3.6;
   g.userData.agir = (t, u) => { // la lettre prend son élan, plonge dans la fente ; la boîte avale, puis la porte s'ouvre et le courrier s'envole
     const e = doux(part(u, 0.08, 0.3)); const recul = arc(part(u, 0, 0.12)); const retour = part(u, 0.88, 1); lettre.visible = u < 0.3 || u > 0.88;
     lettre.position.lerpVectors(depart, fente, u > 0.88 ? 0 : e); lettre.position.x += recul * 0.25; lettre.position.y += (u > 0.88 ? 0 : arc(e) * 0.75) + Math.sin(t * 1.6) * 0.06 * (1 - e * (u < 0.88)); const w = u > 0.88 ? 0 : e;
     lettre.rotation.set(-0.08 - w * 1.4, -0.35 + Math.sin(t * 0.8) * 0.25 * (1 - w) + doux(part(u, 0.08, 0.24)) * Math.PI * 2 * (u < 0.88), 0.14 * (1 - w) + recul * 0.3); lettre.scale.setScalar(u > 0.88 ? Math.max(0.01, elan(retour)) : 1 - part(w, 0.75, 1) * 0.6);
     const avale = part(u, 0.29, 0.46); ecraser(b, -0.16 * arc(part(avale, 0, 0.4)) + 0.12 * arc(part(avale, 0.35, 0.75)) - 0.05 * arc(part(avale, 0.7, 1)) + onde(part(u, 0.46, 0.6), 2, 3) * 0.05 - 0.05 * arc(part(u, 0.82, 0.88)));
-    porte.rotation.y = -(elan(part(u, 0.46, 0.6)) * (1 - entree(part(u, 0.76, 0.84)))) * 1.9 - Math.abs(onde(part(u, 0.84, 0.95), 1.5, 3)) * 0.25;
+    porte.rotation.y = -1.95 * (1 - doux(part(u, 0.02, 0.2)) + elan(part(u, 0.46, 0.6))) - Math.sin(t * 1.3) * 0.03;
     envois.forEach((p, i) => { const v = part(u, 0.49 + i * 0.018, 0.78 + i * 0.018); p.visible = v > 0 && v < 1; if (!p.visible) return; const q = sortie(v); p.position.set(0.1 + q * (0.5 + alea(i) * 1.5), 1.35 + q * (0.5 + alea(i + 10) * 1.5) - v * v * 0.7, 0.75 + q * (0.5 + alea(i + 20) * 0.9)); p.rotation.set(v * 5 * (i % 2 ? 1 : -1), v * 6 + i, Math.sin(v * 9 + i) * 0.5); p.scale.setScalar(Math.min(1, v * 6) * (1 - entree(v))); });
   };
   return g;
@@ -605,12 +598,26 @@ function chambre() {
   /* les affiches */
   const affiche = (px, py, l, fond, dessin, titre, encre = '#fff', rot = 0) => { const H = l * 1.36; fixe.add(bloc(l + 0.04, H + 0.04, 0.02, '#f6f1e6', [px, py, -1.18], [0, 0, rot], 0.004), plan(l, H, toile(400, 544, (x) => { x.fillStyle = fond; x.fillRect(0, 0, 400, 544); x.save(); x.beginPath(); x.rect(0, 0, 400, 430); x.clip(); x.translate(200, 225); x.scale(2.05, 2.05); dessin(x)(); x.restore(); ecrit(x, titre, titre.length > 9 ? 40 : 58, 200, 486, encre); }), [px, py, -1.168], [0, 0, rot])); };
   const H1 = 2.86; affiche(-2.2, H1, 0.68, '#3a5bd9', IMAGES.toile, 'SPIDER', '#fff', 0.02); affiche(-1.4, H1 + 0.02, 0.68, '#f0a24a', IMAGES.dune, 'DUNE', '#3a1606', -0.02); affiche(-0.6, H1 - 0.02, 0.68, '#2a2350', IMAGES.michael, 'MICHAEL', '#ffd34d', 0.015);
-  affiche(0.2, H1 + 0.02, 0.68, '#8fd3ea', IMAGES.paille, 'PIRATES', '#17171c', -0.015); affiche(1.0, H1, 0.68, '#ffffff', IMAGES.basket, 'BASKETS', ROUGE, 0.02); affiche(1.8, H1 + 0.01, 0.68, '#e9574b', IMAGES.cathedrale, 'STRASBOURG', '#fff', -0.02); affiche(2.62, H1 - 0.01, 0.68, '#17171c', IMAGES.monstre, 'GAME ON', '#5CFF9D', 0.02);
+  affiche(0.2, H1 + 0.02, 0.68, '#8fd3ea', IMAGES.paille, 'PIRATES', '#17171c', -0.015); affiche(1.0, H1, 0.68, '#ffffff', IMAGES.basket, 'BASKETS', ROUGE, 0.02); affiche(1.8, H1 + 0.01, 0.68, '#e9574b', IMAGES.cathedrale, 'STRASBOURG', '#fff', -0.02);
   affiche(-1.5, 1.86, 0.56, '#fff1d0', IMAGES.boule, 'KAMÉ', ROUGE, 0.03); affiche(-2.2, 1.84, 0.56, '#111113', (x) => IMAGES.mot(x, '</>', 78, '#FF3B52'), 'DEV', '#fff', -0.02);
+  /* le panier de basket, son filet et le ballon */
+  const PX = 2.74; const PY = 2.52; const orange = mat('#E2571E', { roughness: 0.45 }); const corde = mat('#ffffff', { roughness: 0.9 });
+  fixe.add(bloc(0.9, 0.7, 0.035, '#ffffff', [PX, PY + 0.24, -1.13], [], 0.02), plan(0.86, 0.66, toile(516, 396, (x, l, H) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, l, H); x.strokeStyle = ROUGE; x.lineWidth = 16; x.strokeRect(12, 12, l - 24, H - 24); x.strokeRect(l / 2 - 96, H - 196, 192, 136); x.save(); x.translate(l / 2, H - 128); x.fillStyle = '#17171c'; x.scale(0.52, 0.52); x.fill(new Path2D(ARAIGNEE)); x.restore(); }), [PX, PY + 0.24, -1.11]),
+    tore(0.23, 0.015, orange, [PX, PY, -0.83], [Math.PI / 2, 0, 0]), bloc(0.16, 0.07, 0.08, orange, [PX, PY - 0.01, -1.08], [], 0.01));
+  const filet = groupe(); for (let i = 0; i < 12; i++) for (const s of [-1, 1]) { const pt = (k) => { const a = ((i + s * k * 0.5) / 12) * Math.PI * 2; const ray = 0.225 - 0.085 * Math.sin((k / 4) * 1.5); return [Math.cos(a) * ray, -k * 0.085, Math.sin(a) * ray]; }; filet.add(pose(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 1, 2, 3, 4].map((k) => new THREE.Vector3(...pt(k)))), 10, 0.0055, 5), corde)); }
+  souder(filet); filet.position.set(PX, PY, -0.83);
+  const cuirB = new THREE.MeshStandardMaterial({ roughness: 0.75, map: toile(1024, 512, (x, l, H) => { x.fillStyle = '#E8762B'; x.fillRect(0, 0, l, H); x.fillStyle = 'rgba(90,30,0,.16)'; for (let i = 0; i < 2600; i++) x.fillRect(alea(i) * l, alea(i + 9000) * H, 3, 3); x.strokeStyle = '#1b1414'; x.lineWidth = 9; x.beginPath(); x.moveTo(0, H / 2); x.lineTo(l, H / 2); for (const a of [0, 256, 512, 768, 1024]) { x.moveTo(a, 0); x.lineTo(a, H); } x.stroke(); for (const a of [128, 640]) { x.beginPath(); x.ellipse(a, H / 2, 74, 178, 0, 0, 7); x.stroke(); } }) });
+  const ballon = pose(new THREE.SphereGeometry(0.15, 36, 24), cuirB); const SOL = [-0.72, 0.15, 1.05];
+  const lancer = (u) => { // tir, panier, rebonds, puis il revient à sa place
+    const v = part(u, 0.04, 0.3); const w = part(u, 0.3, 0.42); const x = part(u, 0.42, 0.94); const y0 = PY + 0.1;
+    if (u < 0.3) { ballon.position.set(SOL[0] + (PX - SOL[0]) * v, SOL[1] + (y0 - SOL[1]) * v + arc(v) * 0.75, SOL[2] + (-0.83 - SOL[2]) * v); } else if (u < 0.42) ballon.position.set(PX, y0 + (0.15 - y0) * entree(w) ** 0.7, -0.83 + w * 0.35);
+    else { const n = x * 4; ballon.position.set(PX + (SOL[0] - PX) * sortie(x), 0.15 + arc(n % 1) * 0.95 * 0.42 ** Math.floor(n) * (x < 1), -0.48 + (SOL[2] + 0.48) * sortie(x)); }
+    ballon.rotation.x = -u * Math.PI * 6; filet.scale.set(1 + 0.12 * arc(part(u, 0.3, 0.36)), 1 + 0.35 * onde(part(u, 0.31, 0.5), 2, 3), 1 + 0.12 * arc(part(u, 0.3, 0.36)));
+  }; lancer(0);
   /* l'étagère à baskets */
   const bois = mat('#E8C08A', { roughness: 0.8 }); for (const y of [1.28, 1.78]) fixe.add(bloc(1.05, 0.045, 0.34, bois, [2.6, y, -1.02], [], 0.01), bloc(0.98, 0.012, 0.012, lum('#FFC21A', 0.7), [2.6, y - 0.028, -0.86], [], 0.004));
   [[2.32, 1.4, ROUGE], [2.84, 1.4, '#2F6BFF'], [2.32, 1.9, '#21A35A'], [2.84, 1.9, '#7B5CFF']].forEach(([x, y, c]) => { const p = basket(c); p.position.set(x - 0.05, y, -0.98); p.rotation.y = 1.15; p.scale.setScalar(1.15); fixe.add(p); });
-  g.add(souder(fixe), boiteL); g.userData.duree = boiteL.userData.duree; g.userData.agir = (t, u) => { boiteL.userData.agir(t, u); lampes.forEach(([m, i], n) => { m.emissiveIntensity = i * (0.75 + 0.25 * Math.sin(t * 2.4 - n * 0.35)); }); }; g.userData.pivot = boiteL; return g;
+  g.add(souder(fixe), boiteL, filet, ballon); g.userData.duree = boiteL.userData.duree; g.userData.agir = (t, u) => { boiteL.userData.agir(t, u); lancer(u); lampes.forEach(([m, i], n) => { m.emissiveIntensity = i * (0.75 + 0.25 * Math.sin(t * 2.4 - n * 0.35)); }); }; g.userData.pivot = boiteL; return g;
 }
 
 export const OBJETS = { dossier, chemise, etal, calculatrice, carte, chrono, bobine, scooter, cartable, boite: chambre };
