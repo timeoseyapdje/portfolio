@@ -138,7 +138,6 @@ export const ALLURES = [
   { nom: 'bio', clip: 'Bio_propulsion', de: 1.2, elan: 1.5, boucle: [1.55, 1.75, 1.95], cri: ['BZZZZT !', '#7B5CFF'] }, // il décharge ses mains vers l'arrière
   { nom: 'toile', clip: 'Assis_tire_toile', de: 0.95, elan: 1.4, boucle: [1.4, 2.2, 2.85], cri: ['FWIP !', '#E0312B'] }, // il accroche sa toile devant et se tracte
   { nom: 'eternue', clip: 'Recule', de: 1.25, elan: 1.7, boucle: [1.72, 2.3, 2.5], cri: ['ATCHOUM !', '#1F9D6B'] }, // il part à reculons
-  { nom: 'balance', clip: 'Suspendu_pianote', de: 0, elan: 4, cri: ['YOUHOU !', '#F28A1E'] }, // il se balance au bout de sa toile, la tête en bas
 ];
 const GESTES = ['Assis_tire_toile', 'Eternue', 'Salue']; // entre deux séances de code
 async function asseoir(g, siege, ordi) {
@@ -173,12 +172,11 @@ async function asseoir(g, siege, ordi) {
     else if (filme) { if (nom !== 'Pianote_clavier') coder(); attente = 0; } // la caméra vient vers son écran : il tape
     else if (roule) { // il prend son élan, puis tient le geste tant que la chaise avance
       const { clip, de, elan: pret, boucle } = ALLURES[allure];
-      if (nom !== clip || !enTrajet) { enTrajet = true; jouer(clip, { debut: de, fondu: clip === 'Suspendu_pianote' || nom === 'Suspendu_pianote' ? 0.01 : 0.15, boucle: !boucle }); }
-      if (!boucle) ; else if (attend) action.time = Math.min(action.time, pret); else if (action.time < boucle[0]) action.time = boucle[0]; else if (action.time > boucle[2]) action.time = boucle[1];
+      if (nom !== clip || !enTrajet) { enTrajet = true; jouer(clip, { debut: de, fondu: nom === 'Suspendu_pianote' ? 0.01 : 0.15 }); }
+      if (attend) action.time = Math.min(action.time, pret); else if (action.time < boucle[0]) action.time = boucle[0]; else if (action.time > boucle[2]) action.time = boucle[1];
     } else if (nom === 'Bio_propulsion') jouer('Freine', { debut: 3.1, fondu: 0.2 });
     else if (enTrajet && ['Assis_tire_toile', 'Recule'].includes(nom) && action.isRunning()) { if (nom === 'Assis_tire_toile') action.time = Math.max(action.time, 3.2); } // il finit son geste en freinant
     else if (auTel && !(nom === 'Freine' && action.isRunning())) { if (nom !== 'Appel') { jouer('Appel', { debut: 1.5, fondu: nom === 'Suspendu_pianote' ? 0.01 : 0.35 }); action.paused = true; } enTrajet = false; } // sur la page Contact, il est au téléphone
-    else if (enTrajet && nom === 'Suspendu_pianote') { enTrajet = false; jouer(salut ? 'Salue' : 'Pianote_clavier', { fondu: 0.01, boucle: !salut }); }
     else if (enTrajet) { enTrajet = false; if (salut) jouer('Salue'); else coder(); }
     else if (!action || (nom === 'Freine' && !action.isRunning())) { if (salut) jouer('Salue'); else coder(); }
     else if (nom === 'Suspendu_pianote' || !action.isRunning()) coder();
