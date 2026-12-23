@@ -25,14 +25,14 @@ const mesurer = () => {
 const cadrer = () => monde?.cadrer(mesurer());
 
 const surClic = (c) => {
-  if (c === 'timeo') { if (vue === 'plan') naviguer('/a-propos'); else monde.chatouiller(); return; }
+  if (c === 'chaise') { if (vue === 'plan') naviguer('/a-propos'); else monde.toupie(); return; }
   if (vue === 'plan') naviguer(c === 0 ? '/' : arrets[c].slug ? `/projets/${arrets[c].slug}` : '/contact'); else agir(c);
 };
 
 /* ---------- 3D : chargée après le texte, et facultative ---------- */
 async function lancer() {
   try {
-    const { creerMonde } = await import('#monde');
+    const [{ creerMonde }, { charger }] = await Promise.all([import('#monde'), import('#objets')]); await charger();
     monde = creerMonde(canvas, arrets, { calme, surClic });
   } catch (e) { racine.classList.add('sans-3d'); console.warn('3D indisponible', e); return; }
   let l, h; const taille = () => { if (l === innerWidth && Math.abs(h - innerHeight) < 120 && innerWidth < 820) return; l = innerWidth; h = innerHeight; monde.taille(l, h, devicePixelRatio); cadrer(); }; // la barre d'adresse mobile ne redimensionne pas la scène

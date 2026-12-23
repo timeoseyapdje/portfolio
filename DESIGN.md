@@ -1,8 +1,8 @@
 # Direction
 
-**Idée centrale.** On se promène dans le portfolio. Timéo, modelé en 3D, roule d'un projet à l'autre sur sa chaise, et chaque projet est un objet posé dans son propre monde de couleur.
+**Idée centrale.** On se promène dans le portfolio. La chaise de joueur de Timéo roule d'un projet à l'autre, et chaque projet est un objet posé dans son propre monde de couleur.
 
-**Élément signature.** Le personnage : Timéo sans masque, lunettes carrées, dans une tenue inspirée de Miles Morales (veste verte, capuche rouge, short, baskets montantes). Il vit sur une chaise de joueur, un ordinateur couvert d'autocollants sur les genoux. Il se déplace de quatre façons, à tour de rôle : une toile tracte sa chaise, il éternue et part en arrière, sa bioélectricité allume le moteur du dossier, ou il se balance au bout d'une toile. Une bulle de bande dessinée accompagne chaque départ. Quand on le touche, il éternue et tourne.
+**Élément signature.** Sa chaise de joueur, avec un moteur électrique au dos et son ordinateur couvert d'autocollants sur l'assise. Elle attend le personnage que Timéo doit fournir. Une bulle de bande dessinée accompagne chaque départ. Quand on la touche, elle part en toupie.
 
 **Le monde.** Une boucle en 3D (Three.js) : un dossier « top secret », les projets, puis un coin de sa chambre (bureau de joueur, affiches, baskets) avec une boîte aux lettres française couverte d'autocollants (cinéma, code, jeux vidéo, animés). Les pages ne le quittent jamais. Changer de page, c'est déplacer la caméra : devant un objet, autour de lui, ou au-dessus de toute la boucle pour la liste des projets.
 
