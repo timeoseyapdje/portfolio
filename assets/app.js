@@ -19,8 +19,8 @@ const mesurer = () => {
     const o = c.getBoundingClientRect(); const t = boiteTexte($('.geant', c)); const x = $('.texte', c).getBoundingClientRect(); const xt = Math.max(...[...$('.texte', c).children].map((e) => boiteTexte(e).right)); const tb = t.bottom - o.top + 6, th = x.top - o.top - 10;
     if (etroit) return { x0: 6, x1: W - 6, y0: tb, y1: Math.max(tb + 90, th) };
     if (W >= 820 && c.closest('.droite')) return { x0: 0, x1: Math.min(t.left, x.left) - 20, y0: haut, y1: bas };
-    const sous = { x0: xt + 28, x1: W - 16, y0: tb, y1: bas }; const cote = { x0: Math.max(xt, t.right) + 28, x1: W - 16, y0: haut, y1: bas }; // sous le titre, ou à côté s'il est court
-    return surface(cote, 4.85, 3.47) > surface(sous, 4.85, 3.47) ? cote : sous;
+    const sous = { x0: xt + 28, x1: W - 16, y0: tb, y1: bas }; const forme = c.closest('.haut') ? [1.8, 3.3] : [4.85, 3.47]; const cote = { x0: Math.max(xt, t.right) + 28, x1: W - 16, y0: haut, y1: bas }; // sous le titre, ou à côté s'il est court
+    return surface(cote, ...forme) > surface(sous, ...forme) ? cote : sous;
   });
 };
 const cadrer = () => { main.classList.add('mesure'); monde?.cadrer(mesurer()); main.classList.remove('mesure'); };

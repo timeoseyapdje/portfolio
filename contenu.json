@@ -18,7 +18,11 @@
     },
     {
       "titre": "Maintenant, Strasbourg",
-      "texte": "Je vis maintenant à Strasbourg. Je continue le web, et je descends aussi d'un étage, vers l'électronique : microcontrôleurs, bus de communication, protocoles."
+      "texte": "Je vis maintenant à Strasbourg, et je continue le web."
+    },
+    {
+      "titre": "Un étage plus bas",
+      "texte": "Je descends aussi vers l'électronique : microcontrôleurs, bus de communication, protocoles."
     }
   ],
   "masquer": [
@@ -347,6 +351,36 @@
       "Kobe 1 Protro",
       "THE-OFFICIAL-SRUSH651",
       "d53b8a3743f748f7bae09a2f10747c07"
+    ],
+    [
+      "Isometric Bedroom - LowPoly -",
+      "Blendev",
+      "528451a9f775490fbd5393ee5d5190b7"
+    ],
+    [
+      "Seat",
+      "maximmus",
+      "8336f7cd7d1d438182d349e8e7bdb085"
+    ],
+    [
+      "Japoma Sport Complex 3D Photogrammetry",
+      "cv222",
+      "59283a45b0564acd85683c3ca0a7fd9b"
+    ],
+    [
+      "iPhone 18 Pro Max – High Quality 3D Model",
+      "Pro Animator",
+      "5e40716caa274a789de5b17798ee2e78"
+    ],
+    [
+      "2B820276",
+      "camille.gn",
+      "43a35c3ea6f04cda97bf313df7442628"
+    ],
+    [
+      "Porte de la Cathédrale de Strasbourg",
+      "Renaud Toussaint",
+      "9facb742b3b04ce2a766f56dc72f65ce"
     ]
   ]
 }

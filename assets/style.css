@@ -77,8 +77,9 @@ main:focus { outline: none; }
 .chapitre:first-child .geant { font-size: clamp(3.9rem, min(14.5vw, 22svh), 15.5rem); }
 .droite .fort { font-size: clamp(1.1rem, 1.45vw, 1.4rem); line-height: 1.35; }
 @media (min-width: 820px) { .droite .cadre { padding-left: 66vw; } .droite .geant { max-width: 3.4em; } }
+@media (min-width: 820px) { .haut .geant { max-width: 5.6em; } }
 .avec-3d .chapitre { height: 280vh; height: 280svh; }
-.avec-3d .chapitre:nth-child(6) { height: 130vh; height: 130svh; }
+.avec-3d .chapitre:nth-child(7) { height: 130vh; height: 130svh; }
 .avec-3d .chapitre .cadre > * { opacity: var(--o, 1); scale: calc(1 + var(--e, 0) * .22); transform-origin: 0 50%; }
 .avec-3d .chapitre.loin .cadre { pointer-events: none; }
 main.mesure .chapitre .cadre > * { scale: none !important; }

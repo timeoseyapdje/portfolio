@@ -20,7 +20,7 @@ Tout est dans `contenu.json`. Modifier ce fichier sur `main` régénère le site
 - `masquer` : dépôts publics à ne pas montrer.
 - Un projet sans dépôt public n'a pas de champ `depot`, mais une `date`.
 - `objet` : `etal`, `calculatrice`, `carte`, `chrono`, `bobine`, `scooter`, `cartable` ou `chemise` (dossier). Ils sont modelés dans `assets/objets.js`.
-- `creditsModeles` : les auteurs des modèles du personnage et de la chambre, à citer sur la page À propos (licence CC BY).
+- `creditsModeles` : les auteurs des modèles du personnage, de la chambre et des décors du film, à citer sur la page À propos (licence CC BY).
 
 ## En local
 

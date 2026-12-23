@@ -49,3 +49,14 @@ Miles Morales et Spider-Man appartiennent à Marvel : ce personnage est une cré
 La liste est aussi dans `contenu.json` (`creditsModeles`), pour la page À propos.
 
 Les affiches Classe S et Starship sont des illustrations faites pour ce site ; les noms et logos Mercedes-Benz et SpaceX (icônes Simple Icons, CC0) restent à leurs propriétaires.
+
+Les décors du film de la page À propos (`douala.glb`, `avion.glb`, `iphone.glb`, `cathedrale.glb`) viennent des modèles ci-dessous, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Ils ont été modifiés : couleurs, triangles et textures réduits. La rosace, les colonnettes, les galeries et la flèche de la cathédrale ont été ajoutées pour ce site.
+
+| Modèle | Auteur | Partie reprise | Fichier |
+| --- | --- | --- | --- |
+| [Isometric Bedroom - LowPoly -](https://sketchfab.com/3d-models/528451a9f775490fbd5393ee5d5190b7) | Blendev | chambre de Douala | `douala.glb` |
+| [Seat](https://sketchfab.com/3d-models/8336f7cd7d1d438182d349e8e7bdb085) | maximmus | sièges | `avion.glb` |
+| [Japoma Sport Complex 3D Photogrammetry](https://sketchfab.com/3d-models/59283a45b0564acd85683c3ca0a7fd9b) | cv222 | Douala vue du ciel | `avion.glb` |
+| [iPhone 18 Pro Max – High Quality 3D Model](https://sketchfab.com/3d-models/5e40716caa274a789de5b17798ee2e78) | Pro Animator | téléphone | `iphone.glb` |
+| [2B820276](https://sketchfab.com/3d-models/43a35c3ea6f04cda97bf313df7442628) | camille.gn | volume de la cathédrale | `cathedrale.glb` |
+| [Porte de la Cathédrale de Strasbourg](https://sketchfab.com/3d-models/9facb742b3b04ce2a766f56dc72f65ce) | Renaud Toussaint | portail central | `cathedrale.glb` |
