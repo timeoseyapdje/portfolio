@@ -47,8 +47,9 @@ const souder = (g, ...mobiles) => {
 };
 /* Les modèles téléchargés (voir modeles/LICENCES.md). La chaise et l'ordinateur sont chargés avant de créer le monde ; le personnage et la chambre, plus lourds, arrivent ensuite. */
 const MODELES = {}; /* Les modèles sont compressés d'avance (gzip), car l'hébergeur ne compresse pas les .glb. Certains serveurs les décompressent d'eux-mêmes : on regarde les deux premiers octets. */
+const VERSIONS = { chambre: 2 }; // les navigateurs gardent un modèle 7 jours : augmenter le numéro quand on en change un
 const gltf = async (n) => {
-  const q = await fetch(`/assets/modeles/${n}.glb.gz`); if (!q.ok) throw new Error(`${n} : ${q.status}`); let b = await q.arrayBuffer(); const [x, y] = new Uint8Array(b, 0, 2);
+  const q = await fetch(`/assets/modeles/${n}.glb.gz?v=${VERSIONS[n] || 1}`); if (!q.ok) throw new Error(`${n} : ${q.status}`); let b = await q.arrayBuffer(); const [x, y] = new Uint8Array(b, 0, 2);
   if (x === 0x1f && y === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b, '');
 };
