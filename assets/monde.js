@@ -2,7 +2,7 @@
 // la chaise roule sur le chemin, entre elle et les objets.
 import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
-import { OBJETS, bulle, nuit, vehicule } from '#objets';
+import { ALLURES, OBJETS, bulle, nuit, vehicule } from '#objets';
 import { COUPES, creerVol } from '#vol';
 import { creerVoyage } from '#voyage';
 
@@ -37,9 +37,9 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
   const HAUT = new THREE.Vector3(0, 1, 0); const A = new THREE.Vector3(); const B = new THREE.Vector3(); const D = new THREE.Vector3();
   const tendre = () => { D.subVectors(B, A); const l = D.length(); fil.visible = l > 0.05; if (!fil.visible) return; fil.position.copy(A); fil.scale.set(1, l, 1); fil.quaternion.setFromUnitVectors(HAUT, D.divideScalar(l)); };
   const regard = new THREE.Vector2();
-  const CRI = bulle('BZZZZT !', '#7B5CFF');
-  const cri = new THREE.Sprite(new THREE.SpriteMaterial({ map: CRI, transparent: true, depthTest: false })); cri.visible = false; cri.renderOrder = 5; scene.add(cri);
-  let enRoute = false; let tau = 0; let bulleT = 9; let tour = 0; let cap = 0; const jeu = { t: 0, dt: 0, code: 0, jus: 0, calme }; let repos = 0; let depuis = 0; let joue = -1; let choc = 0; let vChoc = 0;
+  const CRIS = ALLURES.map((a) => bulle(...a.cri)); const crier = (i) => { cri.material.map = CRIS[i]; bulleT = 0; }; let allure = 0;
+  const cri = new THREE.Sprite(new THREE.SpriteMaterial({ map: CRIS[0], transparent: true, depthTest: false })); cri.visible = false; cri.renderOrder = 5; scene.add(cri);
+  let enRoute = false; let tau = 0; let bulleT = 9; let tour = 0; let cap = 0; const jeu = { t: 0, dt: 0, code: 0, jus: 0, calme }; let repos = 0; let depuis = 0; let joue = -1; let choc = 0; let vChoc = 0; let pente = 0; chaise.rotation.order = 'YXZ';
 
   /* État visé et état affiché, rapprochés à chaque image. */
   const vise = { th: 0, dist: 8.6, haut: 2.0, regard: 1.3, dx: 0, dy: 0, plan: 0, orbite: 0, ecart: 0.17, recul: 1 }; const vu = { ...vise };
@@ -71,12 +71,12 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
 
   /* Page À propos : la caméra suit le film (voir vol.js), fondue avec la caméra habituelle quand on arrive ou qu'on repart. */
   const chambre = Math.max(0, arrets.findIndex((a) => a.objet === 'chambre')); const lieu = (i, o) => o.set(R * Math.cos(i * PAS), 0, R * Math.sin(i * PAS));
-  const vol = creerVol({ R, RC, PAS, chambre }); let film = 0; let v = null; let plan = null; const posA = new THREE.Vector3(); const quatA = new THREE.Quaternion();
-  const TEINTES = ['#FFC94D', '#FFC94D', '#A9D8F5', '#F2C6D2', '#F7D3BF', arrets[chambre].couleur, arrets[chambre].couleur].map((c) => new THREE.Color(c)); // le fond de chaque chapitre
+  const vol = creerVol({ R, RC, PAS, chambre }); let film = 0; let masqueMis = ''; let v = null; let plan = null; const posA = new THREE.Vector3(); const quatA = new THREE.Quaternion();
+  const TEINTES = ['#FFC94D', '#FFC94D', '#A9D8F5', '#A9D8F5', '#F7D3BF', arrets[chambre].couleur, arrets[chambre].couleur].map((c) => new THREE.Color(c)); // le fond de chaque chapitre
   let voyage = null; const preparer = () => { voyage ||= creerVoyage(scene, vol.places); chaise.userData.brancher(voyage.vol, voyage.pageVol); };
-  const decorDe = (v) => (v < COUPES[0] ? 'douala' : v < COUPES[1] ? 'avion' : v < COUPES[2] ? 'telephone' : 'cathedrale');
+  const decorDe = (v) => (v < COUPES[0] ? 'douala' : v < COUPES[1] ? 'avion' : 'cathedrale');
   /* La lumière et l'ombre suivent le décor filmé. */
-  const LUMIERES = { douala: [[0, 0, 0], [3.4, 8, 5.6], 6], avion: [[0, 1, 0], [-6, 6.5, 4], 5], telephone: [[0, 0, 0], [-4, 6, 8], 4], cathedrale: [[0, 5, -5], [-13, 17, 16], 14] };
+  const LUMIERES = { douala: [[0, 0, 0], [3.4, 8, 5.6], 6], avion: [[0, 1, 0], [-6, 6.5, 4], 5], cathedrale: [[0, 5, -5], [-13, 17, 16], 14] };
   const eclairer = (nom) => { const [c, d, b] = LUMIERES[nom]; const M = vol.places[nom]; soleil.target.position.set(...c).applyMatrix4(M); soleil.position.set(c[0] + d[0], c[1] + d[1], c[2] + d[2]).applyMatrix4(M); ombres(b); };
   const ombres = (b) => { const o = soleil.shadow.camera; if (o.right !== b) { Object.assign(o, { left: -b, right: b, top: b, bottom: -b, near: 1, far: 70 }); o.updateProjectionMatrix(); } };
   /* La couleur réelle de la page, calculée comme dans style.css. */
@@ -87,7 +87,7 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
   const photographier = (nom, decor, teinte) => {
     if (faites[nom] !== undefined && Math.abs(faites[nom] - nuit.value) < 0.02) return; faites[nom] = nuit.value; const { p, c, fov } = vol.PHOTOS[nom]; const cadre = voyage.vues[nom];
     const vus = scene.children.map((o) => [o, o.visible]); for (const [o] of vus) if (!o.isLight) o.visible = false; soleil.visible = soleil.target.visible = true; voyage.decors[decor].visible = true; if (decor === 'cathedrale') sol.visible = true;
-    voyage.vivre(temps); voyage.decors.avion.userData.dehors(false); eclairer(decor); oeil.fov = fov; oeil.aspect = cadre.width / cadre.height; oeil.updateProjectionMatrix(); oeil.position.copy(p); oeil.lookAt(c);
+    voyage.vivre(temps); eclairer(decor); oeil.fov = fov; oeil.aspect = cadre.width / cadre.height; oeil.updateProjectionMatrix(); oeil.position.copy(p); oeil.lookAt(c);
     scene.background = papier(TEINTES[teinte]); rendu.setRenderTarget(cadre); rendu.render(scene, oeil); rendu.setRenderTarget(null); scene.background = null; for (const [o, etait] of vus) o.visible = etait;
   };
 
@@ -114,34 +114,39 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
       posA.copy(cam.position); quatA.copy(cam.quaternion); cam.position.copy(plan.p); cam.lookAt(plan.c); cam.rotateZ(plan.roulis); const pose = 1 - Math.min(1, plan.mobile * 2); cam.rotateY(-regard.x * 0.012 * pose);
       cam.position.lerpVectors(posA, cam.position, film); cam.quaternion.slerp(quatA, 1 - film); dx += (plan.dx - dx) * film; dy += (plan.dy - dy) * film; large = (plan.fov - 32) * film;
     }
-    cam.fov = 32 + large; cam.setViewOffset(L, H, -dx * L, -dy * H, L, H);
+    cam.near = film && enAvion ? 0.02 : 0.1; cam.fov = 32 + large; cam.setViewOffset(L, H, -dx * L, -dy * H, L, H);
     /* les décors du film */
     if (voyage) {
-      const D = voyage.decors; const vu = film > 0.02 && plan; const ici = vu && decorDe(scenario); if (voyage.sale) { voyage.sale = false; delete faites.vol; delete faites.ville; } if (vu && scenario < COUPES[0]) photographier('vol', 'avion', 2); if (vu && scenario > 2.3 && scenario < COUPES[2]) photographier('ville', 'cathedrale', 4);
-      for (const n in D) D[n].visible = ici === n; if (scenario > 4.97) D.cathedrale.visible = false; D.douala.scale.setScalar(tourne || film > 0.98 ? Math.min(1, film * 1.02) : film); D.avion.userData.dehors(!!plan?.dehors); voyage.vivre(calme ? 0 : temps);
+      const D = voyage.decors; const vu = film > 0.02 && plan; const ici = vu && decorDe(scenario); if (voyage.sale) { voyage.sale = false; delete faites.vol; delete faites.ville; } if (vu && scenario < COUPES[0]) photographier('vol', 'avion', 2); if (vu && scenario > 1.62 && scenario < COUPES[1]) photographier('ville', 'cathedrale', 4);
+      for (const n in D) D[n].visible = ici === n || (n === 'telephone' && ici === 'avion'); if (scenario > 4.97) D.cathedrale.visible = false; D.douala.scale.setScalar(tourne || film > 0.98 ? Math.min(1, film * 1.02) : film); voyage.vivre(calme ? 0 : temps);
       const page = (a) => (calme ? 1 : 1 - THREE.MathUtils.smoothstep(scenario, a, a + 0.13)); voyage.pageVille.opacity = page(3.42); chaise.userData.afficher(vu && scenario < COUPES[0], page(1.42));
     }
-    canvas.style.opacity = film && plan?.voile ? 1 - plan.voile * film : ''; chemin.visible = film < 0.5;
+    chemin.visible = film < 0.5;
+    /* L'iPhone est filmé de si près que le décor passerait sous le texte : il s'efface de ce côté. */
+    { const S = THREE.MathUtils.smoothstep; const f = tourne && zones[3] ? S(scenario, 2.72, 2.92) * (1 - S(scenario, 3.24, 3.4)) : 0; const z = zones[3]; const c = `rgb(0 0 0 / ${(1 - f).toFixed(3)})`; const cote = z && z.x0 > 40;
+      const masque = !f ? '' : cote ? `linear-gradient(90deg, ${c} ${Math.round(z.x0 - 24)}px, #000 ${Math.round(z.x0 + 90)}px)` : `linear-gradient(${c} ${Math.round(z.y0 - 8)}px, #000 ${Math.round(z.y0 + 50)}px, #000 ${Math.round(z.y1 - 50)}px, ${c} ${Math.round(z.y1 + 4)}px)`; if (masque !== masqueMis) canvas.style.maskImage = masqueMis = masque; }
     /* la chaise */
     depuis += dt; const pendu = vue === 'perdu'; const but = vise.plan ? temps * 0.12 : tourne ? (scenario < COUPES[0] ? 0 : chambre * PAS + (scenario < 5.25 ? 0.4 : 0.192)) : vise.th + vise.ecart; if (vise.plan && Math.abs(but - thPerso) > TAU) thPerso = but - ((but - thPerso) % TAU);
     let d = but - thPerso; if (Math.abs(d) > Math.PI) d -= TAU * Math.round(d / TAU); const sens = Math.sign(d) || 1;
     const part = !calme && !vise.plan && !pendu && Math.abs(d) > (enRoute ? 0.03 : 0.07);
-    if (part && !enRoute) { tau = 0; bulleT = 0; }
+    if (part && !enRoute) { tau = 0; allure = chaise.userData.assis ? (allure + 1 + Math.floor(Math.random() * (ALLURES.length - 1))) % ALLURES.length : 0; crier(allure); } // au sort, jamais deux fois de suite la même
     if (enRoute && !part) vChoc = -2.6; // il se tasse en s'arrêtant
     enRoute = part; tau += dt; const attend = enRoute && tau < 0.35; // elle prend son élan
     thPerso += attend ? 0 : d * k(vise.plan ? 1.2 : 4.6);
     const vers = (cle, v, r) => { jeu[cle] += (v - jeu[cle]) * k(r); };
-    vers('jus', enRoute || tour > 0.3 ? 1 : 0, 7); if (enAvion) jeu.jus = 0;
+    const comment = enRoute ? ALLURES[allure].nom : ''; vers('jus', comment === 'bio' || tour > 0.3 ? 1 : 0, 7); if (enAvion) jeu.jus = 0;
     vChoc += -choc * 210 * dt - vChoc * Math.min(1, 12 * dt); choc = calme ? 0 : choc + vChoc * dt; const file = calme ? 0 : Math.min(0.12, (Math.abs(thPerso - avant) * RC) / Math.max(dt, 0.008) * 0.008); chaise.scale.set(1 - choc / 2 - file / 2, 1 + choc - file / 2, 1 - choc / 2 + file); // étiré dans la vitesse
     const { assis } = chaise.userData; const retournee = pendu && !assis; // sans personnage, c'est la chaise qui pend
     chaise.position.set(RC * Math.cos(thPerso), retournee ? 2.2 + (calme ? 0 : Math.sin(temps * 1.3) * 0.08) : 0, RC * Math.sin(thPerso)); chaise.rotation.z = retournee ? Math.PI : 0;
-    const versCam = tourne ? Math.atan2(-Math.cos(thPerso), -Math.sin(thPerso)) : Math.atan2(cam.position.x - chaise.position.x, cam.position.z - chaise.position.z); const versAvant = Math.atan2(-Math.sin(thPerso) * sens, Math.cos(thPerso) * sens);
+    const versCam = tourne ? Math.atan2(-Math.cos(thPerso), -Math.sin(thPerso)) : Math.atan2(cam.position.x - chaise.position.x, cam.position.z - chaise.position.z); const versAvant = Math.atan2(-Math.sin(thPerso) * sens, Math.cos(thPerso) * sens) + (comment === 'eternue' ? Math.PI : 0);
     if (enAvion) { chaise.position.set(0, 0, 0).applyMatrix4(vol.places.avion); chaise.scale.setScalar(1); } chaise.visible = !tourne || !voyage || scenario < COUPES[1] || scenario > 5.2;
-    let dr = (enRoute ? versAvant : vise.plan ? Math.atan2(-Math.sin(thPerso), Math.cos(thPerso)) : versCam - (vue === 'apropos' ? 0.25 : 0.4)) - cap; dr -= TAU * Math.round(dr / TAU); cap += dr * k(9); if (enAvion) cap = 0;
+    let dr = (enRoute ? versAvant : vise.plan ? Math.atan2(-Math.sin(thPerso), Math.cos(thPerso)) : versCam - (vue === 'apropos' ? 0.25 : 0.4)) - cap; dr -= TAU * Math.round(dr / TAU); cap += dr * k(comment === 'eternue' ? 14 : 9); if (enAvion) cap = 0;
     tour = Math.max(0, tour - dt / 1.3); chaise.rotation.y = cap + (tour ? (1 - tour) ** 2 * (3 - 2 * (1 - tour)) * TAU * 2 : 0);
+    /* Au bout de sa toile, il se balance autour du point d'accroche, bien au-dessus de l'image. */
+    pente += ((comment === 'balance' && !attend ? Math.max(-0.34, Math.min(0.34, Math.abs(d) * 1.1 - 0.3)) : 0) - pente) * k(7); if (!enRoute) pente = 0; chaise.rotation.x = -pente; if (pente) { const h = 6; const l = h * Math.sin(pente); chaise.position.x += Math.sin(cap) * l; chaise.position.z += Math.cos(cap) * l; chaise.position.y += h * (1 - Math.cos(pente)); }
     repos = enRoute ? 0 : repos + dt; vers('code', calme || repos > 0.35 ? 1 : 0, 6);
-    Object.assign(jeu, { t: temps, dt, roule: enRoute, attend, pendu, filme: tourne && v > 0.25 && v < COUPES[1], vol: enAvion, salut: vue === 'apropos' || Math.round(u) % N === 0 || Math.round(u) % N === N - 1 }); chaise.userData.animer(jeu);
-    bulleT += dt; cri.visible = bulleT < 1.1 && depuis > 0.05; if (cri.visible) { const e = Math.min(1, bulleT * 7); const z = (1.25 + 0.25 * Math.sin(e * Math.PI)) * e * (bulleT > 0.9 ? (1.1 - bulleT) * 5 : 1); cri.scale.set(z, z * 0.625, 1); cri.position.set(chaise.position.x, chaise.position.y + (assis ? 2.25 : 1.75), chaise.position.z); }
+    Object.assign(jeu, { t: temps, dt, roule: enRoute, allure, attend, pendu, filme: tourne && v > 0.25 && v < COUPES[0], vol: enAvion, appel: vue === 'contact', salut: vue === 'apropos' || Math.round(u) % N === 0 || Math.round(u) % N === N - 1 }); chaise.userData.animer(jeu);
+    bulleT += dt; cri.visible = bulleT < 1.1 && depuis > 0.05; if (cri.visible) { const e = Math.min(1, bulleT * 7); const z = (1.25 + 0.25 * Math.sin(e * Math.PI)) * e * (bulleT > 0.9 ? (1.1 - bulleT) * 5 : 1); cri.scale.set(z, z * 0.625, 1); cri.position.set(chaise.position.x, chaise.position.y + (comment === 'balance' ? 2.95 : assis ? 2.25 : 1.75), chaise.position.z); }
     matFil.color.set(nuit.value < 0.5 && fond.r + fond.g + fond.b > 2.7 ? '#55555f' : '#ffffff'); fil.visible = false;
     if (retournee) { A.copy(chaise.position); A.y -= 0.14; B.copy(A).setY(12); tendre(); }
     /* objets */
@@ -183,7 +188,7 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
     placer() { reglages(); objets.forEach((o, n) => { if (n === Math.round(((vise.th / PAS) % N + N) % N) % N && !vise.plan) o.userData.p = calme ? 1 : 0.6; }); if (vue === 'apropos' || vue === 'perdu') objets[0].userData.taille = 0.001; Object.assign(vu, vise); film = vue === 'apropos' ? 1 : 0; thPerso = vise.th + vise.ecart - (calme || vue === 'apropos' ? 0 : 0.24); cap = Math.atan2(-Math.cos(thPerso), -Math.sin(thPerso)); },
     agir(i) { const q = objets[i]?.userData; if (q && q.u === 1) { q.u = 0; return true; } return false; },
     /* touchée, la chaise part en toupie */
-    toupie() { if (tour || calme || vue === 'perdu') return false; tour = 1; bulleT = 0; return true; },
+    toupie() { if (tour || calme || vue === 'perdu') return false; tour = 1; crier(0); return true; },
     survoler(i) { survol = i; },
   };
 }

@@ -95,6 +95,51 @@ export const PORTRAIT = `
 /* ---------- Le personnage, assis dans la chaise ---------- */
 /* Le squelette de modeles/personnage.glb a un os pour la chaise et un pour l'ordinateur : ceux du site s'y accrochent, donc ils suivent les gestes.
    Un accessoire absent d'un geste (toile, éclairs, ordinateur) a une échelle presque nulle. */
+/* Dans l'avion, il tient son iPhone à deux mains : centre du téléphone, direction de l'écran et haut, dans le repère de la chaise. */
+export const TENU = { centre: new THREE.Vector3(0, 0.99, 0.42), face: new THREE.Vector3(0, 0.72, -0.69).normalize(), haut: new THREE.Vector3(0, 0.69, 0.72).normalize(), taille: 0.21 };
+function mains(os) {
+  const bras = [['L', 1], ['R', -1]].map(([c, s]) => ({ s, os: ['upper', 'fore', 'hand'].map((n) => os(n + c)), doigts: ['index', 'middle', 'ring', 'pinky'].flatMap((n) => [[os(`${n}1${c}`), [0.5, 0.8, -0.12]], [os(`${n}2${c}`), [0.15, 1, 0.04]]]).concat([[os(`thumb1${c}`), [0.95, 0.05, 0.5]], [os(`thumb2${c}`), [0.85, 0.5, 0.12]]]) })); const avant = new Map();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), e = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Quaternion(), M = new THREE.Matrix4(), G = new THREE.Quaternion(), E = new THREE.Euler();
+  const poser = (o, monde) => { o.parent.getWorldQuaternion(p); o.quaternion.copy(p.invert().multiply(monde)); o.updateWorldMatrix(false, true); };
+  const viser = (o, bout, but) => { o.getWorldPosition(d); bout.getWorldPosition(e).sub(d).normalize(); d.subVectors(but, d).normalize(); o.getWorldQuaternion(q); poser(o, p.setFromUnitVectors(e, d).multiply(q).clone()); };
+  const pointer = (o, dir) => { o.getWorldQuaternion(q); e.set(0, 1, 0).applyQuaternion(q); poser(o, p.setFromUnitVectors(e, dir).multiply(q).clone()); };
+  const garder = (o) => { if (!avant.has(o)) avant.set(o, o.quaternion.clone()); };
+  /* Deux os par bras : le coude se place tout seul, la main s'aligne sur le dos du téléphone, les doigts derrière et le pouce au bord. Tout est donné dans le repère de la chaise. */
+  const saisir = (g, { s, os: [epaule, coude, main], doigts }, { centre, face, haut }, cote, pli, vers = 1) => {
+    g.getWorldQuaternion(G); const sens = (v) => v.applyQuaternion(G); const lat = new THREE.Vector3().crossVectors(haut, face).multiplyScalar(-s * vers); // vers : de quel côté la main penche
+    const poignet = g.localToWorld(centre.clone().addScaledVector(haut, -0.125).addScaledVector(face, -0.05).addScaledVector(lat, cote));
+    epaule.getWorldPosition(a); coude.getWorldPosition(b); main.getWorldPosition(c); const l1 = a.distanceTo(b), l2 = b.distanceTo(c); const v = poignet.clone().sub(a); const l = Math.min(v.length(), l1 + l2 - 0.002); v.normalize();
+    const x = (l1 * l1 - l2 * l2 + l * l) / (2 * l); const P = sens(new THREE.Vector3(s * pli[0], pli[1], pli[2])); P.addScaledVector(v, -P.dot(v)).normalize(); const but = a.clone().addScaledVector(v, x).addScaledVector(P, Math.sqrt(Math.max(0, l1 * l1 - x * x)));
+    viser(epaule, coude, but); viser(coude, main, poignet);
+    const Y = sens(haut.clone().multiplyScalar(0.86).addScaledVector(lat, -0.5)).normalize(); const X = sens(face.clone().multiplyScalar(-s)); X.addScaledVector(Y, -X.dot(Y)).normalize(); poser(main, new THREE.Quaternion().setFromRotationMatrix(M.makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y))));
+    for (const [o, [h, i, f]] of doigts) pointer(o, sens(haut.clone().multiplyScalar(h).addScaledVector(face, f).addScaledVector(lat, -i)).normalize());
+  };
+  const touches = (x) => [...x.os, ...x.doigts.map((y) => y[0])];
+  return {
+    lacher() { for (const [o, k] of avant) o.quaternion.copy(k); avant.clear(); },
+    tenir(g) { g.updateWorldMatrix(true, true); for (const x of bras) { touches(x).forEach(garder); saisir(g, x, TENU, 0.092, [0.55, -1, -0.35]); } },
+    /* Au téléphone : l'iPhone contre l'oreille droite. force, de 0 à 1 : la main monte. Il hoche la tête et l'autre main accompagne ce qu'il dit. */
+    appeler(g, tel, t, force) {
+      const tete = os('head'), libre = bras[0], main = bras[1].os[2]; [tete, libre.os[1], libre.os[2], ...touches(bras[1])].forEach(garder);
+      const parle = 0.5 + 0.5 * Math.sin(t * 0.9); tete.quaternion.multiply(q.setFromEuler(E.set(0.05 + Math.sin(t * 2.6) * 0.045 * parle, Math.sin(t * 0.7) * 0.07, -0.07 * force)));
+      libre.os[1].quaternion.multiply(q.setFromEuler(E.set((Math.sin(t * 1.9) * 0.12 - 0.12) * parle * force, 0, 0))); g.updateWorldMatrix(true, true);
+      G.copy(g.getWorldQuaternion(G)).invert(); tete.getWorldQuaternion(p).premultiply(G); const axe = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(p); const o = g.worldToLocal(tete.getWorldPosition(new THREE.Vector3()));
+      const face = axe(1, 0, 0.22).normalize(); const haut = axe(0, 0.86, -0.5); haut.addScaledVector(face, -haut.dot(face)).normalize(); const prise = { centre: o.add(axe(-0.125, 0.075, 0.075)), face, haut };
+      const lies = touches(bras[1]); const etait = lies.map((x) => x.quaternion.clone()); saisir(g, bras[1], prise, 0.03, [0.5, -1, 0.15], -1);
+      M.makeBasis(new THREE.Vector3().crossVectors(haut, face), haut, face).setPosition(prise.centre).premultiply(g.matrixWorld); const tenue = main.matrixWorld.clone().invert().multiply(M);
+      if (force < 1) { lies.forEach((x, i) => x.quaternion.copy(etait[i].slerp(x.quaternion, force))); g.updateWorldMatrix(true, true); }
+      M.multiplyMatrices(main.matrixWorld, tenue).premultiply(g.matrixWorld.clone().invert()).decompose(tel.position, tel.quaternion, e); tel.scale.setScalar(TENU.taille);
+    },
+  };
+}
+export const iphone = async () => { const m = await modele('iphone'); m.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (o.material.name === '17ProMax_color') o.material.color.set('#6E2238'); if (o.material.name === '17ProMax_color2') o.material.color.set('#7A2A42'); }); return m; };
+/* Ses façons d'aller d'un projet à l'autre, tirées au sort à chaque départ. de, elan, boucle : dans l'animation, où elle démarre, où elle attend le départ, et ce qui tourne tant qu'il avance. */
+export const ALLURES = [
+  { nom: 'bio', clip: 'Bio_propulsion', de: 1.2, elan: 1.5, boucle: [1.55, 1.75, 1.95], cri: ['BZZZZT !', '#7B5CFF'] }, // il décharge ses mains vers l'arrière
+  { nom: 'toile', clip: 'Assis_tire_toile', de: 0.95, elan: 1.4, boucle: [1.4, 2.2, 2.85], cri: ['FWIP !', '#E0312B'] }, // il accroche sa toile devant et se tracte
+  { nom: 'eternue', clip: 'Recule', de: 1.25, elan: 1.7, boucle: [1.72, 2.3, 2.5], cri: ['ATCHOUM !', '#1F9D6B'] }, // il part à reculons
+  { nom: 'balance', clip: 'Suspendu_pianote', de: 0, elan: 4, cri: ['YOUHOU !', '#F28A1E'] }, // il se balance au bout de sa toile, la tête en bas
+];
 const GESTES = ['Assis_tire_toile', 'Eternue', 'Salue']; // entre deux séances de code
 async function asseoir(g, siege, ordi) {
   const { scene: corps, animations } = await gltf('personnage'); corps.scale.setScalar(1.108); // la chaise garde sa taille
@@ -107,29 +152,39 @@ async function asseoir(g, siege, ordi) {
   os('seat').add(siege); os('laptop').add(ordi); accessoires.push([siege, os('seat')], [ordi, os('laptop')]);
   const zone = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.8, 0.9)); zone.position.y = 0.9; zone.visible = false; g.add(corps, zone); // la zone à toucher : viser le corps animé coûterait trop cher
 
-  const mixeur = new THREE.AnimationMixer(corps); const clips = Object.fromEntries(animations.map((a) => [a.name, a]));
+  const prise = mains(os); const mixeur = new THREE.AnimationMixer(corps); const clips = Object.fromEntries(animations.map((a) => [a.name, a]));
   /* Le site déplace lui-même la chaise. L'éternuement ne garde que la moitié de son recul, pour ne pas toucher l'objet derrière. */
   const avance = (p) => p.name === 'racine.position'; clips.Bio_propulsion.tracks = clips.Bio_propulsion.tracks.filter((p) => !avance(p));
   const recul = clips.Eternue.tracks.find(avance); if (recul) recul.values = recul.values.map((v, i, a) => a[i % 3] + (v - a[i % 3]) * 0.5);
-  clips.Freine = clips.Bio_propulsion.clone();
-  let nom = null; let action = null; let attente = 0; let suivant = 0;
+  clips.Freine = clips.Bio_propulsion.clone(); clips.Appel = animations.find((a) => a.name === 'Salue').clone(); clips.Recule = animations.find((a) => a.name === 'Eternue').clone(); clips.Recule.tracks = clips.Recule.tracks.filter((p) => !avance(p));
+  let nom = null; let action = null; let attente = 0; let suivant = 0; let enTrajet = false; let tel = null; let force = 0;
   const jouer = (n, { debut = 0, fondu = 0.35, boucle = false } = {}) => {
     const a = mixeur.clipAction(clips[n]).reset(); a.time = debut; a.setLoop(boucle ? THREE.LoopRepeat : THREE.LoopOnce); a.clampWhenFinished = true; a.play(); if (action && action !== a) a.crossFadeFrom(action, fondu, false);
     action = a; nom = n; attente = 0;
   };
   const coder = () => jouer('Pianote_clavier', { boucle: true });
-  return ({ dt, roule, attend, pendu, calme, salut, filme }) => {
-    if (calme) { const n = pendu ? 'Suspendu_pianote' : 'Pianote_clavier'; if (n !== nom) { mixeur.stopAllAction(); action = null; jouer(n, { debut: 1 }); } dt = 0; } // une pose fixe
+  return ({ dt, roule, allure, attend, pendu, calme, salut, filme, vol, appel, t }) => {
+    if (appel && !tel) { tel = groupe(); tel.visible = false; g.add(tel); iphone().then((m) => tel.add(m)).catch((e) => console.warn('iPhone indisponible', e)); }
+    const auTel = appel && !roule && !vol && !filme;
+    prise.lacher();
+    if (calme) { const n = pendu ? 'Suspendu_pianote' : appel ? 'Appel' : 'Pianote_clavier'; if (n !== nom) { mixeur.stopAllAction(); action = null; jouer(n, { debut: appel ? 1.5 : 1 }); } dt = 0; } // une pose fixe
     else if (pendu) { if (nom !== 'Suspendu_pianote') jouer('Suspendu_pianote', { fondu: 0.01, boucle: true }); }
+    else if (vol) { if (nom !== 'Pianote_clavier') coder(); action.time = 1; dt = 0; mixeur.stopAllAction(); action.play(); action.time = 1; } // immobile, les yeux sur son téléphone
     else if (filme) { if (nom !== 'Pianote_clavier') coder(); attente = 0; } // la caméra vient vers son écran : il tape
-    else if (roule) { // il se charge pendant l'élan, puis décharge ses mains vers l'arrière tant que la chaise avance
-      if (nom !== 'Bio_propulsion') jouer('Bio_propulsion', { debut: 1.2, fondu: 0.15 });
-      if (attend) action.time = Math.min(action.time, 1.5); else if (action.time < 1.55) action.time = 1.55; else if (action.time > 1.95) action.time = 1.75;
+    else if (roule) { // il prend son élan, puis tient le geste tant que la chaise avance
+      const { clip, de, elan: pret, boucle } = ALLURES[allure];
+      if (nom !== clip || !enTrajet) { enTrajet = true; jouer(clip, { debut: de, fondu: clip === 'Suspendu_pianote' || nom === 'Suspendu_pianote' ? 0.01 : 0.15, boucle: !boucle }); }
+      if (!boucle) ; else if (attend) action.time = Math.min(action.time, pret); else if (action.time < boucle[0]) action.time = boucle[0]; else if (action.time > boucle[2]) action.time = boucle[1];
     } else if (nom === 'Bio_propulsion') jouer('Freine', { debut: 3.1, fondu: 0.2 });
+    else if (enTrajet && ['Assis_tire_toile', 'Recule'].includes(nom) && action.isRunning()) { if (nom === 'Assis_tire_toile') action.time = Math.max(action.time, 3.2); } // il finit son geste en freinant
+    else if (auTel && !(nom === 'Freine' && action.isRunning())) { if (nom !== 'Appel') { jouer('Appel', { debut: 1.5, fondu: nom === 'Suspendu_pianote' ? 0.01 : 0.35 }); action.paused = true; } enTrajet = false; } // sur la page Contact, il est au téléphone
+    else if (enTrajet && nom === 'Suspendu_pianote') { enTrajet = false; jouer(salut ? 'Salue' : 'Pianote_clavier', { fondu: 0.01, boucle: !salut }); }
+    else if (enTrajet) { enTrajet = false; if (salut) jouer('Salue'); else coder(); }
     else if (!action || (nom === 'Freine' && !action.isRunning())) { if (salut) jouer('Salue'); else coder(); }
     else if (nom === 'Suspendu_pianote' || !action.isRunning()) coder();
     else if (nom === 'Pianote_clavier' && (attente += dt) > 7) jouer(GESTES[suivant++ % GESTES.length]);
-    mixeur.update(dt); for (const [o, b] of accessoires) o.visible = b.scale.x > 0.01;
+    mixeur.update(dt); for (const [o, b] of accessoires) o.visible = b.scale.x > 0.01; if (vol) { ordi.visible = false; prise.tenir(g); }
+    force = calme ? +!!auTel : Math.max(0, Math.min(1, force + (auTel && nom === 'Appel' ? dt : -dt * 2.5) / 0.7)); if (tel) { tel.visible = force > 0.25; if (force) prise.appeler(g, tel, calme ? 0 : t, doux(force)); } if (nom === 'Appel') ordi.visible = false;
   };
 }
 
@@ -148,7 +203,7 @@ export function vehicule() {
   /* jus, de 0 à 1 : l'électricité autour de la chaise. code : l'écran s'ouvre à l'arrêt. */
   g.userData.animer = (jeu) => {
     const { t, code, jus } = jeu;
-    if (acteur) { acteur(jeu); if (jeu.vol) siege.visible = false; } else { siege.visible = !jeu.vol; chaise.rotation.x = ordi.rotation.x = -jus * 0.1; capot.rotation.x = 0.3 - (1 - code) * 1.87; chaise.position.y = Math.sin(t * 40) * 0.006 * jus; }
+    if (acteur) { acteur(jeu); if (jeu.vol) siege.visible = false; } else { siege.visible = ordi.visible = !jeu.vol; chaise.rotation.x = ordi.rotation.x = -jus * 0.1; capot.rotation.x = 0.3 - (1 - code) * 1.87; chaise.position.y = Math.sin(t * 40) * 0.006 * jus; }
     arcs.visible = jus > 0.15; if (!arcs.visible) return;
     for (let i = 0; i < ARCS; i++) {
       const tour = Math.random() * Math.PI * 2; const ou = (v, a, y) => v.set(Math.cos(a) * 0.42, y, Math.sin(a) * 0.4 - 0.06); // un éclair court autour du siège, du pied au dossier

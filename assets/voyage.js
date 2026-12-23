@@ -1,7 +1,7 @@
 // Les décors du film de la page À propos : la chambre de Douala, la cabine au-dessus de Japoma, l'iPhone et la cathédrale.
 // Les deux écrans (ordinateur, iPhone) affichent une vraie vue 3D du décor suivant : la caméra y entre sans que la coupe se voie.
 import * as THREE from 'three';
-import { bloc, cyl, groupe, mat, modele, nuit, pose, toile, tore } from '#objets';
+import { TENU, iphone, bloc, cyl, groupe, mat, modele, nuit, pose, toile, tore } from '#objets';
 
 const V = (...p) => new THREE.Vector3(...p);
 const deuxTons = (m, jour, soir) => { const a = new THREE.Color(jour), b = new THREE.Color(soir); return () => m.color.lerpColors(a, b, nuit.value); };
@@ -52,10 +52,10 @@ function douala(teintes) {
 }
 
 /* ---------- La cabine, coupée comme une maquette, et Douala derrière les hublots ---------- */
-export const STADE = V(44, -5, -3); export const HUBLOT = V(0.8, 1.2, 0.72); // celui où la caméra passe
+const STADE = V(44, -5, -3); export const HUBLOT = V(0.8, 1.2, 0.72); // celui où la caméra passe
 const FENETRES = [-1.38, -0.68, 0.02, 0.72, 1.42]; const LF = 0.42, HF = 0.62;
 function avion(teintes) {
-  const g = groupe(); const dehors = []; // ce qui n'apparaît que par les hublots
+  const g = groupe(); 
   const paroi = new THREE.MeshStandardMaterial({ color: '#C9CED6', roughness: 0.7 }); const cadre = new THREE.MeshStandardMaterial({ color: '#B4BCC8', roughness: 0.5 });
   const mur = arrondi(3.7, 2.2, 0.12); FENETRES.forEach((z) => { const t = arrondi(LF, HF, LF * 0.42).getPoints(12).map((p) => new THREE.Vector2(p.x + z, p.y + HUBLOT.y - 1.1)); mur.holes.push(new THREE.Path(t)); });
   const dos = new THREE.ExtrudeGeometry(mur, { depth: 0.07, bevelEnabled: false, curveSegments: 14 }); g.add(pose(dos, paroi, [0.8, 1.1, 0], [0, -Math.PI / 2, 0]));
@@ -70,7 +70,7 @@ function avion(teintes) {
   const veilleuse = new THREE.MeshBasicMaterial({ color: '#9fd0ff' }); teintes.push(deuxTons(veilleuse, '#ffffff', '#7fa8ff')); g.add(pose(new THREE.BoxGeometry(0.02, 0.02, 3.5), veilleuse, [0.6, 1.84, 0]));
   /* dehors : la ville, la brume et les nuages */
   const brume = new THREE.Color(); const tirBrume = { value: brume }; const JOUR = new THREE.Color('#D3E9F6'), SOIR = new THREE.Color('#1B2748'); teintes.push(() => brume.lerpColors(JOUR, SOIR, nuit.value));
-  const parHublot = (m) => { Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc }); dehors.push(m); return m; };
+  const parHublot = (m) => { Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc }); return m; }; // n'apparaît que par les hublots
   const fond = parHublot(new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, toneMapped: false })); fond.color = brume; const ciel = new THREE.Mesh(new THREE.SphereGeometry(130, 24, 16), fond); ciel.renderOrder = -2; g.add(ciel);
   const ville = groupe(); ville.rotation.set(0, 0.35, 0.9, 'ZYX'); ville.position.copy(STADE).sub(V(9.2, 1, -6).applyEuler(ville.rotation)); g.add(ville); // penchée vers l'avion, comme dans un virage
   const nuage = toile(256, 256, (x, l) => { x.clearRect(0, 0, l, l); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 52 * Math.sqrt(i / 26); const X = l / 2 + Math.cos(a) * r * 1.35, Y = l / 2 + Math.sin(a) * r * 0.7; const d = x.createRadialGradient(X, Y, 0, X, Y, 46); d.addColorStop(0, 'rgba(255,255,255,.11)'); d.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = d; x.fillRect(0, 0, l, l); } });
@@ -82,17 +82,15 @@ function avion(teintes) {
     j.traverse((o) => { if (!o.isMesh) return; const M = parHublot(o.material); M.roughness = 1; M.metalness = 0; M.onBeforeCompile = (q) => { q.uniforms.brume = tirBrume; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSol;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSol = uvSol(position);').replace('void main() {', 'uniform mat4 versVille; vec2 uvSol(vec3 p) { return (versVille * vec4(p, 1.0)).xz; }\nvoid main() {'); q.uniforms.versVille = { value: o.userData.versVille }; q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSol; uniform vec3 brume;').replace('#include <opaque_fragment>', 'float loin = smoothstep(0.45, 0.98, length(vSol / vec2(33.0, 42.0))); outgoingLight = mix(outgoingLight, brume, 0.12 + 0.88 * loin);\n#include <opaque_fragment>'); }; });
     j.updateMatrixWorld(true); j.traverse((o) => { if (o.isMesh) o.userData.versVille = o.matrixWorld.clone(); }); ville.add(j); g.userData.neuf?.();
   }).catch((e) => console.warn('Cabine indisponible', e));
-  /* une fois la caméra passée par le hublot, il n'y a plus de cabine autour */
-  g.userData.dehors = (v) => dehors.forEach((m) => { m.stencilFunc = v ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc; });
   return g;
 }
 
 /* ---------- L'iPhone ---------- */
-export const ECRAN_TEL = { l: 0.428, h: 0.934, z: 0.0078 }; export const TAILLE_TEL = 3;
+export const ECRAN_TEL = { l: 0.428, h: 0.934, z: 0.0078 }; 
 function telephone(vue) {
-  const g = groupe(); g.scale.setScalar(TAILLE_TEL); const page = siteVille(); const { l, h, z } = ECRAN_TEL; const geo = vitreRonde(l, h, 0.062);
-  const photo = new THREE.Mesh(geo, vue); photo.position.z = z; const site = new THREE.Mesh(geo, page); site.position.z = z + 0.0004; site.renderOrder = 1; g.add(photo, site);
-  modele('iphone').then((m) => { ombrer(m); g.add(m); m.traverse((o) => { if (o.isMesh && o.material.name === '17ProMax_color') o.material.color.set('#6E2238'); if (o.isMesh && o.material.name === '17ProMax_color2') o.material.color.set('#7A2A42'); }); }).catch((e) => console.warn('iPhone indisponible', e));
+  const g = groupe(); g.scale.setScalar(TENU.taille); const page = siteVille(); const { l, h, z } = ECRAN_TEL; const geo = vitreRonde(l, h, 0.062);
+  const photo = new THREE.Mesh(geo, vue); photo.position.z = z; const site = new THREE.Mesh(geo, page); site.position.z = z + 0.0012; site.renderOrder = 1; g.add(photo, site);
+  iphone().then((m) => g.add(m)).catch((e) => console.warn('iPhone indisponible', e));
   g.userData.page = page; return g;
 }
 
@@ -107,7 +105,8 @@ export function creerVoyage(scene, places) {
   const teintes = []; const cible = (l, h) => { const c = new THREE.WebGLRenderTarget(l, h, { type: THREE.HalfFloatType, samples: 4, stencilBuffer: true }); return c; };
   const vues = { vol: cible(2048, 1368), ville: cible(1024, 2234) }; const affiche = (c) => new THREE.MeshBasicMaterial({ map: c.texture, toneMapped: false });
   const D = { douala: douala(teintes), avion: avion(teintes), telephone: telephone(affiche(vues.ville)), cathedrale: cathedrale() };
-  for (const n in D) { D[n].applyMatrix4(places[n]); D[n].visible = false; scene.add(D[n]); }
+  D.telephone.position.copy(TENU.centre); D.telephone.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(TENU.haut, TENU.face), TENU.haut, TENU.face)); // dans ses mains
+  for (const n in D) { if (places[n]) D[n].applyMatrix4(places[n]); D[n].visible = false; scene.add(D[n]); }
   const o = { decors: D, vues, vol: affiche(vues.vol), pageVol: siteVols(), pageVille: D.telephone.userData.page, sale: true, vivre(t) { teintes.forEach((f) => f()); for (const n in D) if (D[n].visible) D[n].userData.vivre?.(t); } };
   D.avion.userData.neuf = D.cathedrale.userData.neuf = () => { o.sale = true; }; return o;
 }
