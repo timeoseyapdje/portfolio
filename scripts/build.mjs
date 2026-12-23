@@ -42,7 +42,7 @@ const ht = (t) => h(t).replace(/([a-zà-ÿ]{5,})([A-Z][a-zà-ÿ]{5,})/g, '$1<wbr
 const monde = JSON.stringify([
   { objet: 'dossier', couleur: '#FFFFFF' },
   ...projets.map((p) => ({ objet: p.objet, couleur: p.couleur, slug: p.slug, titre: p.titre })),
-  { objet: 'boite', couleur: '#FFD9A8' },
+  { objet: 'chambre', couleur: '#FFD9A8' },
 ]).replace(/</g, '\\u003c');
 
 const pages = [];
@@ -58,7 +58,8 @@ const page = async (fichier, { titre, description, vue, arret = 0, corps, couleu
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${h(titre)}</title>
 <meta name="description" content="${h(description)}">
-<meta name="theme-color" content="${couleur}">
+<meta name="theme-color" content="${couleur}" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#18181c" media="(prefers-color-scheme: dark)">
 ${indexer ? `<link rel="canonical" href="${h(c.siteUrl + chemin)}">` : '<meta name="robots" content="noindex">'}
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
@@ -161,7 +162,8 @@ await page('a-propos.html', {
   titre: `À propos de ${base}`, description: signature, vue: 'apropos',
   corps: `<section class="ouverture"><h1 class="geant">Bonjour</h1><div class="texte"><p class="fort">Je suis ${h(c.nom)}, ${h(c.metier.toLowerCase())} à ${h(c.ville)}.</p></div></section>
 ${c.apropos.map((p) => `<section class="point"><div class="texte"><p class="fort">${h(p)}</p></div></section>`).join('\n')}
-<section class="point"><div class="texte"><h2>Mes outils</h2><p>${h([...new Set(projets.flatMap((p) => p.stack))].join(', '))}.</p><p class="liens"><a class="bouton" href="/contact">Me contacter</a><a href="/projets">Voir les projets</a></p></div></section>`,
+<section class="point"><div class="texte"><h2>Mes outils</h2><p>${h([...new Set(projets.flatMap((p) => p.stack))].join(', '))}.</p><p class="liens"><a class="bouton" href="/contact">Me contacter</a><a href="/projets">Voir les projets</a></p></div></section>
+<section class="point"><div class="texte"><h2>Crédits de la chambre</h2><p>Modèles 3D trouvés sur Sketchfab, sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>, modifiés et allégés pour ce site\u00a0: ${c.creditsModeles.map(([t, a, id]) => `<a href="https://sketchfab.com/3d-models/${h(id)}">${h(t)}</a> par ${h(a)}`).join(', ')}.</p></div></section>`,
 });
 await page('contact.html', {
   titre: `Contacter ${base}`, description: `Écrire à ${c.nom}.`, vue: 'contact', arret: projets.length + 1, couleur: '#FFD9A8',

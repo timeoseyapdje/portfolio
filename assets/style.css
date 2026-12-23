@@ -1,8 +1,18 @@
 @font-face { font-family: "Open Sans"; src: url(/assets/fonts/open-sans.woff2) format("woff2"); font-weight: 300 800; font-stretch: 75% 100%; font-display: swap; }
 
-:root { --fond: #fff; --encre: #111113; --marge: clamp(18px, 4vw, 64px); }
+:root { color-scheme: light dark; --fond: #fff; --papier: var(--fond); --encre: #111113; --sur-encre: #fff; --marge: clamp(18px, 4vw, 64px); }
+[style*="--c:"] { --teinte: var(--c); }
+/* Mode sombre, selon le réglage du système : chaque couleur du site garde sa teinte, en version nuit. La scène suit (voir nuit dans monde.js). */
+@media (prefers-color-scheme: dark) {
+  :root { --papier: color-mix(in srgb, var(--fond) 14%, #0d0d11); --encre: #f4f1ea; --sur-encre: #111113; }
+  [style*="--c:"] { --teinte: color-mix(in srgb, var(--c) 28%, #0d0d11); }
+  @supports (color: oklch(from red l c h)) {
+    :root { --papier: oklch(from var(--fond) .2 calc(c * .28) h); }
+    [style*="--c:"] { --teinte: oklch(from var(--c) .32 calc(c * .6) h); }
+  }
+}
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--fond); color: var(--encre); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html { background: var(--papier); color: var(--encre); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 html.touchable { cursor: pointer; }
 html.tire { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 body { margin: 0; font: 400 1.125rem/1.5 "Open Sans", sans-serif; font-stretch: 87.5%; overflow-x: clip; touch-action: pan-y pinch-zoom; }
@@ -15,7 +25,7 @@ main:focus { outline: none; }
 
 /* Les textes passent toujours devant la scène, qui se loge dans la place libre (voir mesurer() dans app.js). */
 /* Jamais de fond totalement opaque au-dessus de la scène : Chromium rognerait le canvas du mauvais côté. */
-.barre { --voile: color-mix(in srgb, var(--fond) 99.6%, transparent); }
+.barre { --voile: color-mix(in srgb, var(--papier) 99.6%, transparent); }
 #scene { position: fixed; inset: 0; width: 100%; height: 100lvh; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .5s; }
 .avec-3d #scene { opacity: 1; }
 .geant { position: relative; padding-top: .13em; z-index: 2; font: 800 clamp(3.9rem, min(14.5vw, 22svh), 15.5rem)/.86 "Open Sans", sans-serif; font-stretch: 75%; letter-spacing: -.025em; text-wrap: balance; }
@@ -33,7 +43,7 @@ main:focus { outline: none; }
 
 .liens { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; font-weight: 700; }
 .liens a:not(.bouton) { padding-block: 12px; }
-.bouton { display: inline-block; border: 0; cursor: pointer; font: inherit; font-weight: 750; padding: 15px 24px; border-radius: 12px; background: var(--encre); color: #fff; text-decoration: none; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.bouton { display: inline-block; border: 0; cursor: pointer; font: inherit; font-weight: 750; padding: 15px 24px; border-radius: 12px; background: var(--encre); color: var(--sur-encre); text-decoration: none; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
 .bouton:hover { transform: translateY(-3px) rotate(-1deg); }
 .bouton:active { transform: scale(.97); }
 /* L'invitation à défiler : une molette qui descend. */
@@ -53,9 +63,9 @@ main:focus { outline: none; }
 .point { min-height: 88vh; min-height: 88svh; display: flex; align-items: center; padding: 60px var(--marge); }
 .geste { font-size: 1rem; }
 .sans-3d .geste { display: none; }
-.sans-3d .cadre { background: var(--c, #fff); }
+.sans-3d .cadre { background: var(--teinte, var(--papier)); }
 .sans-3d .arret { height: auto; }
-.suite { position: relative; z-index: 2; background: color-mix(in srgb, var(--c) 99.6%, transparent); padding: 9vh var(--marge) 96px; }
+.suite { position: relative; z-index: 2; background: color-mix(in srgb, var(--teinte) 99.6%, transparent); padding: 9vh var(--marge) 96px; }
 .suite a { display: block; text-decoration: none; }
 .suite span { font-weight: 700; font-size: 1.25rem; text-decoration: underline; text-underline-offset: .22em; }
 .suite .geant { display: block; font-size: clamp(2.6rem, 9vw, 9rem); }
@@ -67,12 +77,12 @@ main:focus { outline: none; }
 .plan h1 { font: 800 clamp(3rem, 6.4vw, 6.4rem)/.92 "Open Sans", sans-serif; font-stretch: 75%; letter-spacing: -.02em; margin-bottom: 26px; }
 .plan ul { max-width: 29rem; pointer-events: auto; }
 .plan li a { display: grid; gap: 2px; padding: 11px 16px 12px; margin-left: -16px; border-radius: 12px; text-decoration: none; }
-.plan li a:hover, .plan li a:focus-visible { background: var(--c); }
+.plan li a:hover, .plan li a:focus-visible { background: var(--teinte); }
 .plan strong { font-size: 1.4rem; line-height: 1.2; }
 .plan span { font-size: 1rem; line-height: 1.35; }
 
 .courriel { font-size: clamp(1.15rem, 2vw, 1.6rem); font-weight: 700; overflow-wrap: anywhere; }
-.evitement { position: absolute; left: 16px; top: -90px; z-index: 50; background: var(--encre); color: #fff; padding: 12px 18px; }
+.evitement { position: absolute; left: 16px; top: -90px; z-index: 50; background: var(--encre); color: var(--sur-encre); padding: 12px 18px; }
 .evitement:focus { top: 12px; }
 .visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -86,7 +96,7 @@ main.arrive :is(.ouverture > *, .plan > *, .arret:first-child .cadre > *) { anim
   .texte { max-width: none; gap: 12px; }
   .ouverture .geste { display: none; }
   .point { align-items: flex-end; min-height: 100svh; padding: 0 10px 64px; }
-  .point .texte { width: 100%; padding: 18px; border-radius: 16px; background: color-mix(in srgb, var(--fond) 93%, transparent); }
+  .point .texte { width: 100%; padding: 18px; border-radius: 16px; background: color-mix(in srgb, var(--papier) 93%, transparent); }
   .plan { padding-top: 52svh; }
   .plan h1 { margin-bottom: 12px; }
   .marque { font-size: 1rem; }

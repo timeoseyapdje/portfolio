@@ -2,7 +2,7 @@
 // la chaise roule sur le chemin, entre elle et les objets.
 import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
-import { OBJETS, bulle, vehicule } from '#objets';
+import { OBJETS, bulle, nuit, vehicule } from '#objets';
 
 const TAU = Math.PI * 2;
 export function creerMonde(canvas, arrets, { calme, surClic }) {
@@ -16,6 +16,10 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
 
   const sol = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.2 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
   const chemin = new THREE.Mesh(new THREE.RingGeometry(RC - 0.55, RC + 0.55, 160), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.09, depthWrite: false })); chemin.rotation.x = -Math.PI / 2; chemin.position.y = 0.004; scene.add(chemin);
+
+  /* Jour ou nuit, selon le système : le soleil faiblit, l'ombre s'épaissit et les néons de la chambre prennent le relais. */
+  const sombre = matchMedia('(prefers-color-scheme: dark)'); nuit.value = sombre.matches ? 1 : 0; const JOUR = new THREE.Color('#ffffff'); const LUNE = new THREE.Color('#c3ccff');
+  const eclairage = () => { const n = nuit.value; soleil.intensity = 2.5 - 1.3 * n; soleil.color.lerpColors(JOUR, LUNE, n); scene.environmentIntensity = 0.85 - 0.35 * n; sol.material.opacity = 0.2 + 0.3 * n; chemin.material.color.setScalar(n); };
 
   const couleurs = arrets.map((a) => new THREE.Color(a.couleur));
   const objets = arrets.map((a, i) => {
@@ -42,13 +46,13 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
 
   /* Cadrage : la scène se loge dans la zone laissée libre par les textes (en pixels), donc elle ne les couvre jamais.
      Une boîte [gauche, droite, bas, haut], en unités autour du point visé, doit tenir dans cette zone. */
-  const PENTE = 2 * Math.tan((32 * Math.PI) / 360); const SCENE = [-2.15, 2.75, -2.12, 1.75]; const SEUL = [-0.8, 0.8, -1.3, 1.05]; const CHAMBRE = [-3.05, 3.65, -2.0, 2.45]; const PENDU = [-0.75, 0.75, -0.8, 1.1];
+  const PENTE = 2 * Math.tan((32 * Math.PI) / 360); const SCENE = [-2.15, 2.75, -2.12, 1.75]; const SEUL = [-0.8, 0.8, -1.3, 1.05]; const CHAMBRE = [-3.4, 3.2, -1.95, 2.6]; const PENDU = [-0.75, 0.75, -0.8, 1.1];
   let zones = [];
   const loger = (c, z, [g, d, b, h]) => {
     const e = Math.min((z.x1 - z.x0) / (d - g), (z.y1 - z.y0) / (h - b)); c.dist = Math.min(40, H / (PENTE * e));
     c.dx = ((z.x0 + z.x1) / 2 - ((g + d) / 2) * e) / L - 0.5; c.dy = ((z.y0 + z.y1) / 2 + ((b + h) / 2) * e) / H - 0.5;
   };
-  const cadreDe = (i) => (arrets[i]?.objet === 'boite' ? CHAMBRE : SCENE);
+  const cadreDe = (i) => (arrets[i]?.objet === 'chambre' ? CHAMBRE : SCENE);
   const reglages = () => {
     const c = { th: arret * PAS, dist: 9.4, haut: 2.1, regard: 1.35, dx: 0, dy: 0, plan: 0, orbite: 0, ecart: 0.142, recul: 1 }; const z = zones[0] || { x0: 0, x1: L, y0: 0, y1: H };
     if (vue === 'promenade') {
@@ -70,7 +74,7 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
     temps += dt; const k = (v) => (calme ? 1 : 1 - Math.exp(-v * dt)); reglages();
     const avant = thPerso;
     for (const c in vise) vu[c] += (vise[c] - vu[c]) * k(c === 'th' ? 4.2 : 3.2);
-    regard.lerp(souris, k(6));
+    regard.lerp(souris, k(6)); nuit.value += ((sombre.matches ? 1 : 0) - nuit.value) * k(3); eclairage();
     /* fond : la couleur suit la position réelle de la caméra */
     const u = ((vu.th / PAS) % N + N) % N; const i = Math.floor(u) % N; cible.copy(couleurs[i]).lerp(couleurs[(i + 1) % N], THREE.MathUtils.smoothstep(u - Math.floor(u), 0.25, 0.75)).lerp(blanc, vu.plan); fond.copy(cible);
     /* caméra */
@@ -97,7 +101,7 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
     repos = enRoute ? 0 : repos + dt; vers('code', calme || repos > 0.35 ? 1 : 0, 6);
     jeu.t = temps; chaise.userData.animer(jeu);
     bulleT += dt; cri.visible = bulleT < 1.1 && depuis > 0.05; if (cri.visible) { const e = Math.min(1, bulleT * 7); const z = (1.25 + 0.25 * Math.sin(e * Math.PI)) * e * (bulleT > 0.9 ? (1.1 - bulleT) * 5 : 1); cri.scale.set(z, z * 0.625, 1); cri.position.set(chaise.position.x, chaise.position.y + 1.75, chaise.position.z); }
-    matFil.color.set(fond.r + fond.g + fond.b > 2.7 ? '#55555f' : '#ffffff'); fil.visible = false;
+    matFil.color.set(nuit.value < 0.5 && fond.r + fond.g + fond.b > 2.7 ? '#55555f' : '#ffffff'); fil.visible = false;
     if (pendu) { A.copy(chaise.position); A.y -= 0.14; B.copy(A).setY(12); tendre(); }
     /* objets */
     tourLibre += (drag - tourLibre) * k(10); const actif = Math.round(u) % N;
@@ -109,7 +113,7 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
       q.u = Math.min(1, q.u + dt / (q.o.userData.duree || 1.9)); q.o.userData.agir?.(calme ? 0 : temps, q.u);
       (q.o.userData.pivot || q.o).rotation.y = q.i === actif && m < 0.5 ? tourLibre + vu.orbite + (calme ? 0 : Math.sin(temps * 0.5) * 0.12 - 0.12) : 0;
       const efface = q.i === 0 && (vue === 'apropos' || vue === 'perdu'); q.taille += ((efface ? 0.001 : 1) - q.taille) * k(7); // seul en scène pour se présenter
-      q.saut += ((survol === q.i ? 1 : 0) - q.saut) * k(9); g.position.y = q.saut * 0.9; const etire = Math.max(-0.2, Math.min(0.2, q.vp * 0.035)); const gr = Math.max(0.001, q.p) * q.taille * (1 + q.saut * 0.18 + m * 0.35); g.scale.set(gr * (1 - etire / 2), gr * (1 + etire), gr * (1 - etire / 2)); q.disque.material.opacity = m;
+      q.saut += ((survol === q.i ? 1 : 0) - q.saut) * k(9); g.position.y = q.saut * 0.9; const etire = Math.max(-0.2, Math.min(0.2, q.vp * 0.035)); const gr = Math.max(0.001, q.p) * q.taille * (1 + q.saut * 0.18 + m * 0.35); g.scale.set(gr * (1 - etire / 2), gr * (1 + etire), gr * (1 - etire / 2)); q.disque.material.opacity = m; q.disque.material.color.copy(couleurs[q.i]).multiplyScalar(1 - 0.72 * nuit.value);
     });
     const f = m > 0.5 ? tmp.set(0, 0, 0) : tmp.set(R * c, 0, R * s); soleil.target.position.copy(f);
     soleil.position.set(f.x - c * 5 + s * 4.5, 9, f.z - s * 5 - c * 4.5); if (m > 0.5) soleil.position.set(-14, 26, 12);
