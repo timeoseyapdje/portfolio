@@ -5,7 +5,7 @@ let main = $('main'); let monde = null; let vue = main.dataset.vue;
 
 /* ---------- Où en est la visite ---------- */
 const progression = () => {
-  if (vue === 'promenade') { const s = main.querySelectorAll('.arret'); return s.length ? Math.min(s.length - 1, Math.max(0, (scrollY - s[0].offsetTop) / s[0].offsetHeight)) : 0; }
+  if (vue === 'promenade' || vue === 'apropos') { const s = main.querySelectorAll('.arret, .chapitre'); return s.length ? Math.min(s.length - 1, Math.max(0, (scrollY - s[0].offsetTop) / s[0].offsetHeight)) : 0; }
   const h = racine.scrollHeight - innerHeight; return h > 0 ? Math.min(1, scrollY / h) : 0;
 };
 const agir = (i) => monde?.agir(i);
@@ -15,14 +15,22 @@ const mesurer = () => {
   const W = innerWidth, H = innerHeight; const haut = $('.barre').offsetHeight + 8; const etroit = W < 820 && H > W; const bas = H - (etroit ? 0 : 14);
   const surface = (z, l, h) => Math.min((z.x1 - z.x0) / l, (z.y1 - z.y0) / h);
   if (vue === 'plan') { const l = boiteTexte($('.plan ul', main)); return [etroit ? { x0: 6, x1: W - 6, y0: haut, y1: Math.max(haut + 120, $('.plan h1', main).offsetTop - 14) } : { x0: l.right + 24, x1: W - 10, y0: haut, y1: H - 10 }]; }
-  return [...main.querySelectorAll(vue === 'promenade' ? '.cadre' : '.ouverture')].map((c) => {
+  return [...main.querySelectorAll(vue === 'promenade' || vue === 'apropos' ? '.cadre' : '.ouverture')].map((c) => {
     const o = c.getBoundingClientRect(); const t = boiteTexte($('.geant', c)); const x = $('.texte', c).getBoundingClientRect(); const xt = Math.max(...[...$('.texte', c).children].map((e) => boiteTexte(e).right)); const tb = t.bottom - o.top + 6, th = x.top - o.top - 10;
     if (etroit) return { x0: 6, x1: W - 6, y0: tb, y1: Math.max(tb + 90, th) };
+    if (W >= 820 && c.closest('.droite')) return { x0: 0, x1: Math.min(t.left, x.left) - 20, y0: haut, y1: bas };
     const sous = { x0: xt + 28, x1: W - 16, y0: tb, y1: bas }; const cote = { x0: Math.max(xt, t.right) + 28, x1: W - 16, y0: haut, y1: bas }; // sous le titre, ou à côté s'il est court
     return surface(cote, 4.85, 3.47) > surface(sous, 4.85, 3.47) ? cote : sous;
   });
 };
-const cadrer = () => monde?.cadrer(mesurer());
+const cadrer = () => { main.classList.add('mesure'); monde?.cadrer(mesurer()); main.classList.remove('mesure'); };
+/* À propos : chaque texte arrive de loin, se pose, puis passe devant la caméra quand elle s'envole. */
+let joues = [];
+const monter = (p) => {
+  if (vue !== 'apropos' || calme) return; const s = main.querySelectorAll('.chapitre');
+  s.forEach((c, i) => { const d = p - i; const fin = i === s.length - 1; const e = d < 0 ? Math.max(-1, Math.min(0, (d - .05) / .08)) : fin ? 0 : Math.min(1, Math.max(0, (d - .22) / .13)); if (joues[i] !== e || !c.style.length) { joues[i] = e; c.style.setProperty('--e', e.toFixed(3)); c.style.setProperty('--o', (1 - Math.abs(e)).toFixed(3)); c.classList.toggle('loin', Math.abs(e) === 1); } });
+};
+document.addEventListener('focusin', (e) => { const c = vue === 'apropos' && !calme && monde && e.target.closest?.('.chapitre.loin'); if (c) scrollTo({ top: c.offsetTop, behavior: 'instant' }); });
 
 const surClic = (c) => {
   if (c === 'chaise') { if (vue === 'plan') naviguer('/a-propos'); else monde.toupie(); return; }
@@ -40,7 +48,7 @@ async function lancer() {
   monde.aller(vue, +main.dataset.arret); monde.avancer(progression()); monde.placer(); racine.classList.add('avec-3d');
   canvas.addEventListener('webglcontextlost', () => { racine.classList.remove('avec-3d'); racine.classList.add('sans-3d'); });
   let avant = performance.now(); let couleur;
-  const boucle = (t) => { const dt = Math.min(0.05, (t - avant) / 1000); avant = t; monde.avancer(progression()); const c = monde.image(dt); if (c !== couleur) { couleur = c; racine.style.setProperty('--fond', '#' + c); } requestAnimationFrame(boucle); };
+  const boucle = (t) => { const dt = Math.min(0.05, (t - avant) / 1000); avant = t; const p = progression(); monde.avancer(p); monter(p); const c = monde.image(dt); if (c !== couleur) { couleur = c; racine.style.setProperty('--fond', '#' + c); } requestAnimationFrame(boucle); };
   requestAnimationFrame(boucle);
 }
 
@@ -58,7 +66,7 @@ async function naviguer(url, { pousser = true, y = 0 } = {}) {
     if (pousser) { history.replaceState({ y: scrollY }, ''); history.pushState({ y: 0 }, '', u); }
     main.replaceWith(neuf); main = neuf; vue = main.dataset.vue; document.title = d.title;
     $('.barre nav').replaceWith(d.querySelector('.barre nav')); scrollTo({ top: y, behavior: 'instant' });
-    monde.aller(vue, +main.dataset.arret); cadrer(); equiper(); main.classList.add('arrive'); if (pousser) main.focus({ preventScroll: true });
+    monde.aller(vue, +main.dataset.arret); cadrer(); equiper(); joues = []; main.classList.add('arrive'); if (pousser) main.focus({ preventScroll: true });
   } catch { if (n === voyage) location.href = u; }
 }
 history.scrollRestoration = 'manual';

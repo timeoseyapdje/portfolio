@@ -2,7 +2,8 @@
 // la chaise roule sur le chemin, entre elle et les objets.
 import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
-import { OBJETS, bulle, vehicule } from '#objets';
+import { OBJETS, bulle, nuit, vehicule } from '#objets';
+import { COUPE, creerVol } from '#vol';
 
 const TAU = Math.PI * 2;
 export function creerMonde(canvas, arrets, { calme, surClic }) {
@@ -16,6 +17,10 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
 
   const sol = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.2 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
   const chemin = new THREE.Mesh(new THREE.RingGeometry(RC - 0.55, RC + 0.55, 160), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.09, depthWrite: false })); chemin.rotation.x = -Math.PI / 2; chemin.position.y = 0.004; scene.add(chemin);
+
+  /* Jour ou nuit, selon le système : le soleil faiblit, l'ombre s'épaissit et les néons de la chambre prennent le relais. */
+  const sombre = matchMedia('(prefers-color-scheme: dark)'); nuit.value = sombre.matches ? 1 : 0; const JOUR = new THREE.Color('#ffffff'); const LUNE = new THREE.Color('#c3ccff');
+  const eclairage = () => { const n = nuit.value; soleil.intensity = 2.5 - 1.3 * n; soleil.color.lerpColors(JOUR, LUNE, n); scene.environmentIntensity = 0.85 - 0.35 * n; sol.material.opacity = 0.2 + 0.3 * n; chemin.material.color.setScalar(n); };
 
   const couleurs = arrets.map((a) => new THREE.Color(a.couleur));
   const objets = arrets.map((a, i) => {
@@ -33,22 +38,22 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
   const regard = new THREE.Vector2();
   const CRI = bulle('BZZZZT !', '#7B5CFF');
   const cri = new THREE.Sprite(new THREE.SpriteMaterial({ map: CRI, transparent: true, depthTest: false })); cri.visible = false; cri.renderOrder = 5; scene.add(cri);
-  let enRoute = false; let tau = 0; let bulleT = 9; let tour = 0; let cap = 0; const jeu = { t: 0, code: 0, jus: 0 }; let repos = 0; let depuis = 0; let joue = -1; let choc = 0; let vChoc = 0;
+  let enRoute = false; let tau = 0; let bulleT = 9; let tour = 0; let cap = 0; const jeu = { t: 0, dt: 0, code: 0, jus: 0, calme }; let repos = 0; let depuis = 0; let joue = -1; let choc = 0; let vChoc = 0;
 
   /* État visé et état affiché, rapprochés à chaque image. */
   const vise = { th: 0, dist: 8.6, haut: 2.0, regard: 1.3, dx: 0, dy: 0, plan: 0, orbite: 0, ecart: 0.17, recul: 1 }; const vu = { ...vise };
   let vue = 'promenade'; let arret = 0; let prog = 0; let L = 1, H = 1; let temps = 0; let thPerso = 0; let drag = 0; let tourLibre = 0; let survol = -1;
-  const souris = new THREE.Vector2(); const fond = new THREE.Color(arrets[0].couleur); const cible = new THREE.Color(); const tmp = new THREE.Vector3(); const tmp2 = new THREE.Vector3(); const blanc = new THREE.Color('#ffffff');
+  const souris = new THREE.Vector2(); const fond = new THREE.Color(arrets[0].couleur); const cible = new THREE.Color(); const tmpC = new THREE.Color(); const tmp = new THREE.Vector3(); const tmp2 = new THREE.Vector3(); const blanc = new THREE.Color('#ffffff');
 
   /* Cadrage : la scène se loge dans la zone laissée libre par les textes (en pixels), donc elle ne les couvre jamais.
      Une boîte [gauche, droite, bas, haut], en unités autour du point visé, doit tenir dans cette zone. */
-  const PENTE = 2 * Math.tan((32 * Math.PI) / 360); const SCENE = [-2.15, 2.75, -2.12, 1.75]; const SEUL = [-0.8, 0.8, -1.3, 1.05]; const CHAMBRE = [-3.05, 3.65, -2.0, 2.45]; const PENDU = [-0.75, 0.75, -0.8, 1.1];
+  const PENTE = 2 * Math.tan((32 * Math.PI) / 360); const SCENE = [-2.15, 2.75, -2.12, 1.75]; const SEUL = [-0.8, 0.8, -1.3, 1.05]; const CHAMBRE = [-3.4, 3.2, -1.95, 2.6]; const PENDU = [-0.75, 0.75, -0.8, 1.1];
   let zones = [];
   const loger = (c, z, [g, d, b, h]) => {
     const e = Math.min((z.x1 - z.x0) / (d - g), (z.y1 - z.y0) / (h - b)); c.dist = Math.min(40, H / (PENTE * e));
     c.dx = ((z.x0 + z.x1) / 2 - ((g + d) / 2) * e) / L - 0.5; c.dy = ((z.y0 + z.y1) / 2 + ((b + h) / 2) * e) / H - 0.5;
   };
-  const cadreDe = (i) => (arrets[i]?.objet === 'boite' ? CHAMBRE : SCENE);
+  const cadreDe = (i) => (arrets[i]?.objet === 'chambre' ? CHAMBRE : SCENE);
   const reglages = () => {
     const c = { th: arret * PAS, dist: 9.4, haut: 2.1, regard: 1.35, dx: 0, dy: 0, plan: 0, orbite: 0, ecart: 0.142, recul: 1 }; const z = zones[0] || { x0: 0, x1: L, y0: 0, y1: H };
     if (vue === 'promenade') {
@@ -63,24 +68,36 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
     c.th += TAU * Math.round((vise.th - c.th) / TAU); Object.assign(vise, c);
   };
 
+  /* Page À propos : la caméra suit le film (voir vol.js), fondue avec la caméra habituelle quand on arrive ou qu'on repart. */
+  const ou = (nom, i) => { const n = arrets.findIndex((a) => a.objet === nom); return n < 0 ? Math.min(i, N - 1) : n; }; const nkap = ou('calculatrice', 1), carte = ou('carte', 2), chambre = ou('chambre', N - 1); // l'ordre des projets suit leurs dates
+  const LIEUX = [0, 0, nkap, carte, chambre, chambre]; const vol = creerVol({ R, RC, PAS, nkap, carte, chambre }); let film = 0; let v = null; let plan = null; const posA = new THREE.Vector3(); const quatA = new THREE.Quaternion(); const foyer = new THREE.Vector3(); const lieu = (i, o) => o.set(R * Math.cos(i * PAS), 0, R * Math.sin(i * PAS));
+  const present = (i) => { if (v < COUPE) return v > 1.45 && i === nkap; if (v < 2.2) return i === nkap; if (v < 3.2) return (i === nkap && v < 2.9) || i === carte; if (v < 3.8) return i !== nkap || v > 3.5; return i === chambre; };
+
   const rayon = new THREE.Raycaster();
   const toucher = (x, y) => { rayon.setFromCamera(tmp2.set((x / L) * 2 - 1, -(y / H) * 2 + 1, 0), cam); const t = rayon.intersectObjects([...objets.filter((o) => o.visible).map((o) => o.userData.o), chaise], true)[0]; if (!t) return null; let n = t.object; while (n && n !== chaise && n.userData.i === undefined) n = n.parent; return n === chaise ? 'chaise' : n?.userData.i; };
 
   function image(dt) {
     temps += dt; const k = (v) => (calme ? 1 : 1 - Math.exp(-v * dt)); reglages();
     const avant = thPerso;
+    const tourne = vue === 'apropos'; if (chaise.userData.assis) vol.asseoir(); if (tourne) { const w = v; v = v === null || calme ? prog : v + (prog - v) * k(7); if (Math.abs(prog - v) < 0.0004) v = prog; plan = vol.lire(v, calme); if (w !== null && (w < COUPE) !== (v < COUPE)) { thPerso = v < COUPE ? 0 : nkap * PAS + 0.142; objets[nkap].userData.p = 1; objets[nkap].userData.vp = 0; bulleT = 9; } }
+    film = tourne ? film + (1 - film) * k(5) : film * (1 - k(5)); if (film > 0.999) film = 1; if (film < 0.001) film = 0; if (!film && !tourne) v = plan = null;
     for (const c in vise) vu[c] += (vise[c] - vu[c]) * k(c === 'th' ? 4.2 : 3.2);
-    regard.lerp(souris, k(6));
+    regard.lerp(souris, k(6)); nuit.value += ((sombre.matches ? 1 : 0) - nuit.value) * k(3); eclairage();
     /* fond : la couleur suit la position réelle de la caméra */
-    const u = ((vu.th / PAS) % N + N) % N; const i = Math.floor(u) % N; cible.copy(couleurs[i]).lerp(couleurs[(i + 1) % N], THREE.MathUtils.smoothstep(u - Math.floor(u), 0.25, 0.75)).lerp(blanc, vu.plan); fond.copy(cible);
+    const u = ((vu.th / PAS) % N + N) % N; const i = Math.floor(u) % N; cible.copy(couleurs[i]).lerp(couleurs[(i + 1) % N], THREE.MathUtils.smoothstep(u - Math.floor(u), 0.25, 0.75)).lerp(blanc, vu.plan); if (film && plan) cible.lerp(tmpC.copy(couleurs[LIEUX[plan.arret]]).lerp(couleurs[LIEUX[plan.vers]], plan.e), film); fond.copy(cible);
     /* caméra */
     const c = Math.cos(vu.th), s = Math.sin(vu.th); const centre = tmp.set(R * c, vu.regard, R * s);
     const x = (R - vu.dist) * c, z = (R - vu.dist) * s; const m = vu.plan;
     cam.position.set(x * (1 - m), vu.haut + regard.y * 0.12 + (R * 3.55 * vu.recul - vu.haut) * m, z * (1 - m) + R * 2.95 * vu.recul * m);
     centre.multiplyScalar(1 - m); cam.up.set(0, 1, 0); cam.lookAt(centre); cam.rotateY(-regard.x * 0.012 * (1 - m));
-    cam.setViewOffset(L, H, -vu.dx * L, -vu.dy * H, L, H);
+    let dx = vu.dx, dy = vu.dy, large = 0;
+    if (film && plan) {
+      posA.copy(cam.position); quatA.copy(cam.quaternion); cam.position.copy(plan.p); cam.lookAt(plan.c); cam.rotateZ(plan.roulis); const pose = 1 - Math.min(1, plan.large / 8); cam.rotateY(-regard.x * 0.012 * pose);
+      cam.position.lerpVectors(posA, cam.position, film); cam.quaternion.slerp(quatA, 1 - film); dx += (plan.dx - dx) * film; dy += (plan.dy - dy) * film; large = plan.large * film;
+    }
+    cam.fov = 32 + large; cam.setViewOffset(L, H, -dx * L, -dy * H, L, H); chaise.userData.raccorder(film && plan && v < COUPE ? THREE.MathUtils.smoothstep(v, 1.24, 1.46) : 0);
     /* la chaise */
-    depuis += dt; const pendu = vue === 'perdu'; const but = vise.plan ? temps * 0.12 : vise.th + vise.ecart; if (vise.plan && Math.abs(but - thPerso) > TAU) thPerso = but - ((but - thPerso) % TAU);
+    depuis += dt; const pendu = vue === 'perdu'; const but = vise.plan ? temps * 0.12 : tourne ? (v < COUPE ? 0 : v < 2.3 ? nkap * PAS + 0.142 : v < 3.3 ? carte * PAS + 0.142 : chambre * PAS + (v < 4.3 ? 0.4 : 0.192)) : vise.th + vise.ecart; if (vise.plan && Math.abs(but - thPerso) > TAU) thPerso = but - ((but - thPerso) % TAU);
     let d = but - thPerso; if (Math.abs(d) > Math.PI) d -= TAU * Math.round(d / TAU); const sens = Math.sign(d) || 1;
     const part = !calme && !vise.plan && !pendu && Math.abs(d) > (enRoute ? 0.03 : 0.07);
     if (part && !enRoute) { tau = 0; bulleT = 0; }
@@ -90,29 +107,30 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
     const vers = (cle, v, r) => { jeu[cle] += (v - jeu[cle]) * k(r); };
     vers('jus', enRoute || tour > 0.3 ? 1 : 0, 7);
     vChoc += -choc * 210 * dt - vChoc * Math.min(1, 12 * dt); choc = calme ? 0 : choc + vChoc * dt; const file = calme ? 0 : Math.min(0.12, (Math.abs(thPerso - avant) * RC) / Math.max(dt, 0.008) * 0.008); chaise.scale.set(1 - choc / 2 - file / 2, 1 + choc - file / 2, 1 - choc / 2 + file); // étiré dans la vitesse
-    chaise.position.set(RC * Math.cos(thPerso), pendu ? 2.2 + (calme ? 0 : Math.sin(temps * 1.3) * 0.08) : 0, RC * Math.sin(thPerso)); chaise.rotation.z = pendu ? Math.PI : 0;
-    const versCam = Math.atan2(cam.position.x - chaise.position.x, cam.position.z - chaise.position.z); const versAvant = Math.atan2(-Math.sin(thPerso) * sens, Math.cos(thPerso) * sens);
+    const { assis } = chaise.userData; const retournee = pendu && !assis; // sans personnage, c'est la chaise qui pend
+    chaise.position.set(RC * Math.cos(thPerso), retournee ? 2.2 + (calme ? 0 : Math.sin(temps * 1.3) * 0.08) : 0, RC * Math.sin(thPerso)); chaise.rotation.z = retournee ? Math.PI : 0;
+    const versCam = tourne ? Math.atan2(-Math.cos(thPerso), -Math.sin(thPerso)) : Math.atan2(cam.position.x - chaise.position.x, cam.position.z - chaise.position.z); const versAvant = Math.atan2(-Math.sin(thPerso) * sens, Math.cos(thPerso) * sens);
     let dr = (enRoute ? versAvant : vise.plan ? Math.atan2(-Math.sin(thPerso), Math.cos(thPerso)) : versCam - (vue === 'apropos' ? 0.25 : 0.4)) - cap; dr -= TAU * Math.round(dr / TAU); cap += dr * k(9);
     tour = Math.max(0, tour - dt / 1.3); chaise.rotation.y = cap + (tour ? (1 - tour) ** 2 * (3 - 2 * (1 - tour)) * TAU * 2 : 0);
     repos = enRoute ? 0 : repos + dt; vers('code', calme || repos > 0.35 ? 1 : 0, 6);
-    jeu.t = temps; chaise.userData.animer(jeu);
-    bulleT += dt; cri.visible = bulleT < 1.1 && depuis > 0.05; if (cri.visible) { const e = Math.min(1, bulleT * 7); const z = (1.25 + 0.25 * Math.sin(e * Math.PI)) * e * (bulleT > 0.9 ? (1.1 - bulleT) * 5 : 1); cri.scale.set(z, z * 0.625, 1); cri.position.set(chaise.position.x, chaise.position.y + 1.75, chaise.position.z); }
-    matFil.color.set(fond.r + fond.g + fond.b > 2.7 ? '#55555f' : '#ffffff'); fil.visible = false;
-    if (pendu) { A.copy(chaise.position); A.y -= 0.14; B.copy(A).setY(12); tendre(); }
+    Object.assign(jeu, { t: temps, dt, roule: enRoute, attend, pendu, filme: tourne && v > 0.25 && v < COUPE, salut: vue === 'apropos' || Math.round(u) % N === 0 || Math.round(u) % N === N - 1 }); chaise.userData.animer(jeu);
+    bulleT += dt; cri.visible = bulleT < 1.1 && depuis > 0.05; if (cri.visible) { const e = Math.min(1, bulleT * 7); const z = (1.25 + 0.25 * Math.sin(e * Math.PI)) * e * (bulleT > 0.9 ? (1.1 - bulleT) * 5 : 1); cri.scale.set(z, z * 0.625, 1); cri.position.set(chaise.position.x, chaise.position.y + (assis ? 2.25 : 1.75), chaise.position.z); }
+    matFil.color.set(nuit.value < 0.5 && fond.r + fond.g + fond.b > 2.7 ? '#55555f' : '#ffffff'); fil.visible = false;
+    if (retournee) { A.copy(chaise.position); A.y -= 0.14; B.copy(A).setY(12); tendre(); }
     /* objets */
-    tourLibre += (drag - tourLibre) * k(10); const actif = Math.round(u) % N;
+    tourLibre += (drag - tourLibre) * k(10); const actif = tourne ? (v - Math.floor(v) < 0.2 ? LIEUX[Math.floor(v)] : -1) : Math.round(u) % N;
     /* à l'arrivée, l'objet joue sa scène une fois */
-    if (enRoute) joue = -1; else if (!calme && joue !== actif && repos > 0.7 && m < 0.02 && vue !== 'apropos' && vue !== 'perdu') { joue = actif; objets[actif].userData.u = 0; }
+    if (enRoute) joue = -1; else if (!calme && joue !== actif && repos > 0.7 && m < 0.02 && actif > (tourne ? 0 : -1) && vue !== 'perdu') { joue = actif; objets[actif].userData.u = 0; }
     objets.forEach((g) => {
-      const q = g.userData; let e = Math.abs(((q.i - u + N * 1.5) % N) - N / 2); const la = m > 0.02 ? temps > q.i * 0.07 : e < 0.62; // il surgit à l'approche, avec un rebond
+      const q = g.userData; let e = Math.abs(((q.i - u + N * 1.5) % N) - N / 2); const la = tourne ? present(q.i) : m > 0.02 ? temps > q.i * 0.07 : e < 0.62; // il surgit à l'approche, avec un rebond
       if (calme) { q.p = la ? 1 : 0; q.vp = 0; } else { q.vp += ((la ? 1 : 0) - q.p) * 190 * dt - q.vp * Math.min(1, (la ? 13 : 24) * dt); q.p = Math.max(0, q.p + q.vp * dt); } g.visible = q.p > 0.01; if (!g.visible) { if (q.u < 1) q.o.userData.agir?.(0, q.u = 1); return; }
       q.u = Math.min(1, q.u + dt / (q.o.userData.duree || 1.9)); q.o.userData.agir?.(calme ? 0 : temps, q.u);
-      (q.o.userData.pivot || q.o).rotation.y = q.i === actif && m < 0.5 ? tourLibre + vu.orbite + (calme ? 0 : Math.sin(temps * 0.5) * 0.12 - 0.12) : 0;
+      (q.o.userData.pivot || q.o).rotation.y = !tourne && q.i === actif && m < 0.5 ? tourLibre + vu.orbite + (calme ? 0 : Math.sin(temps * 0.5) * 0.12 - 0.12) : 0;
       const efface = q.i === 0 && (vue === 'apropos' || vue === 'perdu'); q.taille += ((efface ? 0.001 : 1) - q.taille) * k(7); // seul en scène pour se présenter
-      q.saut += ((survol === q.i ? 1 : 0) - q.saut) * k(9); g.position.y = q.saut * 0.9; const etire = Math.max(-0.2, Math.min(0.2, q.vp * 0.035)); const gr = Math.max(0.001, q.p) * q.taille * (1 + q.saut * 0.18 + m * 0.35); g.scale.set(gr * (1 - etire / 2), gr * (1 + etire), gr * (1 - etire / 2)); q.disque.material.opacity = m;
+      q.saut += ((survol === q.i ? 1 : 0) - q.saut) * k(9); g.position.y = q.saut * 0.9; const etire = Math.max(-0.2, Math.min(0.2, q.vp * 0.035)); const gr = Math.max(0.001, q.p) * q.taille * (1 + q.saut * 0.18 + m * 0.35); g.scale.set(gr * (1 - etire / 2), gr * (1 + etire), gr * (1 - etire / 2)); q.disque.material.opacity = m; q.disque.material.color.copy(couleurs[q.i]).multiplyScalar(1 - 0.72 * nuit.value);
     });
-    const f = m > 0.5 ? tmp.set(0, 0, 0) : tmp.set(R * c, 0, R * s); soleil.target.position.copy(f);
-    soleil.position.set(f.x - c * 5 + s * 4.5, 9, f.z - s * 5 - c * 4.5); if (m > 0.5) soleil.position.set(-14, 26, 12);
+    const f = m > 0.5 ? tmp.set(0, 0, 0) : tmp.set(R * c, 0, R * s); if (tourne && plan) f.copy(lieu(LIEUX[plan.arret], tmp2)).lerp(lieu(LIEUX[plan.vers], foyer), plan.e); soleil.target.position.copy(f);
+    { const a = tourne && plan ? (LIEUX[plan.arret] + (LIEUX[plan.vers] - LIEUX[plan.arret]) * plan.e) * PAS : vu.th; const c = Math.cos(a), s = Math.sin(a); soleil.position.set(f.x - c * 5 + s * 4.5, 9, f.z - s * 5 - c * 4.5); } if (m > 0.5) soleil.position.set(-14, 26, 12);
     const b = m > 0.5 ? R + 5 : 7; const o = soleil.shadow.camera; if (o.right !== b) { Object.assign(o, { left: -b, right: b, top: b, bottom: -b, near: 1, far: 70 }); o.updateProjectionMatrix(); }
     rendu.render(scene, cam);
     return fond.getHexString();
@@ -132,10 +150,10 @@ export function creerMonde(canvas, arrets, { calme, surClic }) {
   return {
     image,
     taille(l, h, dpr) { L = l; H = h; rendu.setPixelRatio(Math.min(dpr, 2)); rendu.setSize(l, h, false); cam.aspect = l / h; cam.updateProjectionMatrix(); },
-    aller(v, a) { vue = v; depuis = repos = 0; arret = a; prog = 0; drag -= TAU * Math.round(drag / TAU); drag = 0; survol = -1; },
+    aller(nom, a) { vue = nom; if (nom === 'apropos') v = null; depuis = repos = 0; arret = a; prog = 0; drag -= TAU * Math.round(drag / TAU); drag = 0; survol = -1; },
     avancer(p) { prog = p; },
-    cadrer(z) { zones = z; },
-    placer() { reglages(); objets.forEach((o, n) => { if (n === Math.round(((vise.th / PAS) % N + N) % N) % N && !vise.plan) o.userData.p = calme ? 1 : 0.6; }); if (vue === 'apropos' || vue === 'perdu') objets[0].userData.taille = 0.001; Object.assign(vu, vise); thPerso = vise.th + vise.ecart - (calme ? 0 : 0.24); cap = Math.atan2(-Math.cos(thPerso), -Math.sin(thPerso)); },
+    cadrer(z) { zones = z; if (z.length > 5) vol.cadrer(z, L, H); },
+    placer() { reglages(); objets.forEach((o, n) => { if (n === Math.round(((vise.th / PAS) % N + N) % N) % N && !vise.plan) o.userData.p = calme ? 1 : 0.6; }); if (vue === 'apropos' || vue === 'perdu') objets[0].userData.taille = 0.001; Object.assign(vu, vise); film = vue === 'apropos' ? 1 : 0; thPerso = vise.th + vise.ecart - (calme ? 0 : 0.24); cap = Math.atan2(-Math.cos(thPerso), -Math.sin(thPerso)); },
     agir(i) { const q = objets[i]?.userData; if (q && q.u === 1) { q.u = 0; return true; } return false; },
     /* touchée, la chaise part en toupie */
     toupie() { if (tour || calme || vue === 'perdu') return false; tour = 1; bulleT = 0; return true; },
