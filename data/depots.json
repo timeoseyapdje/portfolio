@@ -1,6 +1,17 @@
 {
   "depots": [
     {
+      "nom": "AfriSchen",
+      "fiche": "AfriSchen",
+      "url": "https://github.com/timeoseyapdje/AfriSchen",
+      "pousse": "2026-12-23T12:13:36Z",
+      "stack": [
+        "JavaScript",
+        "HTML",
+        "CSS"
+      ]
+    },
+    {
       "nom": "ChezNous",
       "fiche": "ChezNous",
       "url": "https://github.com/timeoseyapdje/ChezNous",
@@ -46,17 +57,6 @@
         "JavaScript",
         "CSS",
         "HTML"
-      ]
-    },
-    {
-      "nom": "AfriSchen",
-      "fiche": "AfriSchen",
-      "url": "https://github.com/timeoseyapdje/AfriSchen",
-      "pousse": "2026-08-07T22:13:56Z",
-      "stack": [
-        "JavaScript",
-        "HTML",
-        "CSS"
       ]
     },
     {
