@@ -15,19 +15,19 @@ export const mat = (couleur, o = {}) => {
   return cache.get(cle);
 };
 const METAL = { metalness: 0.85, roughness: 0.25 };
-const pose = (geo, m, [x = 0, y = 0, z = 0] = [], [rx = 0, ry = 0, rz = 0] = []) => {
+export const pose = (geo, m, [x = 0, y = 0, z = 0] = [], [rx = 0, ry = 0, rz = 0] = []) => {
   const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m);
   o.position.set(x, y, z); o.rotation.set(rx, ry, rz);
   o.castShadow = o.receiveShadow = true;
   return o;
 };
-const bloc = (l, H, p, m, pos, rot, r = 0.06) => pose(new RoundedBoxGeometry(l, H, p, 4, Math.min(r, l / 2.01, H / 2.01, p / 2.01)), m, pos, rot);
-const cyl = (r1, r2, H, m, pos, rot, n = 40) => pose(new THREE.CylinderGeometry(r1, r2, H, n), m, pos, rot);
+export const bloc = (l, H, p, m, pos, rot, r = 0.06) => pose(new RoundedBoxGeometry(l, H, p, 4, Math.min(r, l / 2.01, H / 2.01, p / 2.01)), m, pos, rot);
+export const cyl = (r1, r2, H, m, pos, rot, n = 40) => pose(new THREE.CylinderGeometry(r1, r2, H, n), m, pos, rot);
 const boule = (r, m, pos) => pose(new THREE.SphereGeometry(r, 28, 20), m, pos);
 
-const tore = (R, r, m, pos, rot, arc = Math.PI * 2) => pose(new THREE.TorusGeometry(R, r, 16, 56, arc), m, pos, rot);
+export const tore = (R, r, m, pos, rot, arc = Math.PI * 2) => pose(new THREE.TorusGeometry(R, r, 16, 56, arc), m, pos, rot);
 const tube = (pts, r, m) => pose(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 90, r, 12), m);
-const groupe = (...e) => { const g = new THREE.Group(); if (e.length) g.add(...e); return g; };
+export const groupe = (...e) => { const g = new THREE.Group(); if (e.length) g.add(...e); return g; };
 /* Fusionne les pièces fixes d'un groupe, par matière : beaucoup moins d'appels de dessin. */
 const souder = (g, ...mobiles) => {
   const lots = new Map(); const prendre = (o, M) => {
@@ -46,7 +46,7 @@ const souder = (g, ...mobiles) => {
   return g;
 };
 /* Les modèles téléchargés (voir modeles/LICENCES.md). La chaise et l'ordinateur sont chargés avant de créer le monde ; le personnage et la chambre, plus lourds, arrivent ensuite. */
-const MODELES = {}; const gltf = (n) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/assets/modeles/${n}.glb`); const modele = async (n) => (await gltf(n)).scene;
+const MODELES = {}; const gltf = (n) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/assets/modeles/${n}.glb`); export const modele = async (n) => (await gltf(n)).scene;
 export const charger = async () => { [MODELES.chaise, MODELES.macbook] = await Promise.all([modele('chaise'), modele('macbook')]); };
 const alea = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 /* Le mouvement : prise d'élan, dépassement, décalage entre les pièces, amorti. */
@@ -56,7 +56,7 @@ const elan = (x) => 1 + 2.9 * (x - 1) ** 3 + 1.9 * (x - 1) ** 2; // dépasse la 
 const onde = (x, tours = 2, amorti = 4) => (x <= 0 || x >= 1 ? 0 : Math.sin(x * Math.PI * 2 * tours) * Math.exp(-amorti * x) * (1 - x)); // secousse qui s'éteint
 const arc = (x) => 4 * x * (1 - x); // un saut
 const ecraser = (o, v) => o.scale.set(1 - v * 0.5, 1 + v, 1 - v * 0.5); // v < 0 : tassé ; v > 0 : étiré
-const toile = (l, H, dessin) => {
+export const toile = (l, H, dessin) => {
   const c = Object.assign(document.createElement('canvas'), { width: l, height: H });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const x = c.getContext('2d'); const tracer = () => { dessin(x, l, H); t.needsUpdate = true; };
@@ -67,7 +67,7 @@ const ecrit = (x, texte, taille, cx, cy, couleur = '#fff') => {
   x.fillStyle = couleur; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.font = `800 condensed ${taille * 1.18}px "Open Sans", sans-serif`; x.fillText(texte, cx, cy);
 };
-const plan = (l, H, t, pos, rot) => pose(new THREE.PlaneGeometry(l, H), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }), pos, rot);
+export const plan = (l, H, t, pos, rot) => pose(new THREE.PlaneGeometry(l, H), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }), pos, rot);
 /* Une sphère ou une forme étirée. */
 const lisseG = (geo, m, pos, rot, ech) => { const o = pose(geo, m, pos, rot); if (ech) o.scale.set(...ech); return o; };
 const lisseB = (r, m, pos, ech, rot) => lisseG(new THREE.SphereGeometry(r, 28, 20), m, pos, rot, ech);
@@ -95,6 +95,51 @@ export const PORTRAIT = `
 /* ---------- Le personnage, assis dans la chaise ---------- */
 /* Le squelette de modeles/personnage.glb a un os pour la chaise et un pour l'ordinateur : ceux du site s'y accrochent, donc ils suivent les gestes.
    Un accessoire absent d'un geste (toile, éclairs, ordinateur) a une échelle presque nulle. */
+/* Dans l'avion, il tient son iPhone à deux mains : centre du téléphone, direction de l'écran et haut, dans le repère de la chaise. */
+export const TENU = { centre: new THREE.Vector3(0, 0.99, 0.42), face: new THREE.Vector3(0, 0.72, -0.69).normalize(), haut: new THREE.Vector3(0, 0.69, 0.72).normalize(), taille: 0.21 };
+function mains(os) {
+  const bras = [['L', 1], ['R', -1]].map(([c, s]) => ({ s, os: ['upper', 'fore', 'hand'].map((n) => os(n + c)), doigts: ['index', 'middle', 'ring', 'pinky'].flatMap((n) => [[os(`${n}1${c}`), [0.5, 0.8, -0.12]], [os(`${n}2${c}`), [0.15, 1, 0.04]]]).concat([[os(`thumb1${c}`), [0.95, 0.05, 0.5]], [os(`thumb2${c}`), [0.85, 0.5, 0.12]]]) })); const avant = new Map();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), e = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Quaternion(), M = new THREE.Matrix4(), G = new THREE.Quaternion(), E = new THREE.Euler();
+  const poser = (o, monde) => { o.parent.getWorldQuaternion(p); o.quaternion.copy(p.invert().multiply(monde)); o.updateWorldMatrix(false, true); };
+  const viser = (o, bout, but) => { o.getWorldPosition(d); bout.getWorldPosition(e).sub(d).normalize(); d.subVectors(but, d).normalize(); o.getWorldQuaternion(q); poser(o, p.setFromUnitVectors(e, d).multiply(q).clone()); };
+  const pointer = (o, dir) => { o.getWorldQuaternion(q); e.set(0, 1, 0).applyQuaternion(q); poser(o, p.setFromUnitVectors(e, dir).multiply(q).clone()); };
+  const garder = (o) => { if (!avant.has(o)) avant.set(o, o.quaternion.clone()); };
+  /* Deux os par bras : le coude se place tout seul, la main s'aligne sur le dos du téléphone, les doigts derrière et le pouce au bord. Tout est donné dans le repère de la chaise. */
+  const saisir = (g, { s, os: [epaule, coude, main], doigts }, { centre, face, haut }, cote, pli, vers = 1) => {
+    g.getWorldQuaternion(G); const sens = (v) => v.applyQuaternion(G); const lat = new THREE.Vector3().crossVectors(haut, face).multiplyScalar(-s * vers); // vers : de quel côté la main penche
+    const poignet = g.localToWorld(centre.clone().addScaledVector(haut, -0.125).addScaledVector(face, -0.05).addScaledVector(lat, cote));
+    epaule.getWorldPosition(a); coude.getWorldPosition(b); main.getWorldPosition(c); const l1 = a.distanceTo(b), l2 = b.distanceTo(c); const v = poignet.clone().sub(a); const l = Math.min(v.length(), l1 + l2 - 0.002); v.normalize();
+    const x = (l1 * l1 - l2 * l2 + l * l) / (2 * l); const P = sens(new THREE.Vector3(s * pli[0], pli[1], pli[2])); P.addScaledVector(v, -P.dot(v)).normalize(); const but = a.clone().addScaledVector(v, x).addScaledVector(P, Math.sqrt(Math.max(0, l1 * l1 - x * x)));
+    viser(epaule, coude, but); viser(coude, main, poignet);
+    const Y = sens(haut.clone().multiplyScalar(0.86).addScaledVector(lat, -0.5)).normalize(); const X = sens(face.clone().multiplyScalar(-s)); X.addScaledVector(Y, -X.dot(Y)).normalize(); poser(main, new THREE.Quaternion().setFromRotationMatrix(M.makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y))));
+    for (const [o, [h, i, f]] of doigts) pointer(o, sens(haut.clone().multiplyScalar(h).addScaledVector(face, f).addScaledVector(lat, -i)).normalize());
+  };
+  const touches = (x) => [...x.os, ...x.doigts.map((y) => y[0])];
+  return {
+    lacher() { for (const [o, k] of avant) o.quaternion.copy(k); avant.clear(); },
+    tenir(g) { g.updateWorldMatrix(true, true); for (const x of bras) { touches(x).forEach(garder); saisir(g, x, TENU, 0.092, [0.55, -1, -0.35]); } },
+    /* Au téléphone : l'iPhone contre l'oreille droite. force, de 0 à 1 : la main monte. Il hoche la tête et l'autre main accompagne ce qu'il dit. */
+    appeler(g, tel, t, force) {
+      const tete = os('head'), libre = bras[0], main = bras[1].os[2]; [tete, libre.os[1], libre.os[2], ...touches(bras[1])].forEach(garder);
+      const parle = 0.5 + 0.5 * Math.sin(t * 0.9); tete.quaternion.multiply(q.setFromEuler(E.set(0.05 + Math.sin(t * 2.6) * 0.045 * parle, Math.sin(t * 0.7) * 0.07, -0.07 * force)));
+      libre.os[1].quaternion.multiply(q.setFromEuler(E.set((Math.sin(t * 1.9) * 0.12 - 0.12) * parle * force, 0, 0))); g.updateWorldMatrix(true, true);
+      G.copy(g.getWorldQuaternion(G)).invert(); tete.getWorldQuaternion(p).premultiply(G); const axe = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(p); const o = g.worldToLocal(tete.getWorldPosition(new THREE.Vector3()));
+      const face = axe(1, 0, 0.22).normalize(); const haut = axe(0, 0.86, -0.5); haut.addScaledVector(face, -haut.dot(face)).normalize(); const prise = { centre: o.add(axe(-0.125, 0.075, 0.075)), face, haut };
+      const lies = touches(bras[1]); const etait = lies.map((x) => x.quaternion.clone()); saisir(g, bras[1], prise, 0.03, [0.5, -1, 0.15], -1);
+      M.makeBasis(new THREE.Vector3().crossVectors(haut, face), haut, face).setPosition(prise.centre).premultiply(g.matrixWorld); const tenue = main.matrixWorld.clone().invert().multiply(M);
+      if (force < 1) { lies.forEach((x, i) => x.quaternion.copy(etait[i].slerp(x.quaternion, force))); g.updateWorldMatrix(true, true); }
+      M.multiplyMatrices(main.matrixWorld, tenue).premultiply(g.matrixWorld.clone().invert()).decompose(tel.position, tel.quaternion, e); tel.scale.setScalar(TENU.taille);
+    },
+  };
+}
+export const iphone = async () => { const m = await modele('iphone'); m.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (o.material.name === '17ProMax_color') o.material.color.set('#6E2238'); if (o.material.name === '17ProMax_color2') o.material.color.set('#7A2A42'); }); return m; };
+/* Ses façons d'aller d'un projet à l'autre, tirées au sort à chaque départ. de, elan, boucle : dans l'animation, où elle démarre, où elle attend le départ, et ce qui tourne tant qu'il avance. */
+export const ALLURES = [
+  { nom: 'bio', clip: 'Bio_propulsion', de: 1.2, elan: 1.5, boucle: [1.55, 1.75, 1.95], cri: ['BZZZZT !', '#7B5CFF'] }, // il décharge ses mains vers l'arrière
+  { nom: 'toile', clip: 'Assis_tire_toile', de: 0.95, elan: 1.4, boucle: [1.4, 2.2, 2.85], cri: ['FWIP !', '#E0312B'] }, // il accroche sa toile devant et se tracte
+  { nom: 'eternue', clip: 'Recule', de: 1.25, elan: 1.7, boucle: [1.72, 2.3, 2.5], cri: ['ATCHOUM !', '#1F9D6B'] }, // il part à reculons
+  { nom: 'balance', clip: 'Suspendu_pianote', de: 0, elan: 4, cri: ['YOUHOU !', '#F28A1E'] }, // il se balance au bout de sa toile, la tête en bas
+];
 const GESTES = ['Assis_tire_toile', 'Eternue', 'Salue']; // entre deux séances de code
 async function asseoir(g, siege, ordi) {
   const { scene: corps, animations } = await gltf('personnage'); corps.scale.setScalar(1.108); // la chaise garde sa taille
@@ -107,29 +152,39 @@ async function asseoir(g, siege, ordi) {
   os('seat').add(siege); os('laptop').add(ordi); accessoires.push([siege, os('seat')], [ordi, os('laptop')]);
   const zone = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.8, 0.9)); zone.position.y = 0.9; zone.visible = false; g.add(corps, zone); // la zone à toucher : viser le corps animé coûterait trop cher
 
-  const mixeur = new THREE.AnimationMixer(corps); const clips = Object.fromEntries(animations.map((a) => [a.name, a]));
+  const prise = mains(os); const mixeur = new THREE.AnimationMixer(corps); const clips = Object.fromEntries(animations.map((a) => [a.name, a]));
   /* Le site déplace lui-même la chaise. L'éternuement ne garde que la moitié de son recul, pour ne pas toucher l'objet derrière. */
   const avance = (p) => p.name === 'racine.position'; clips.Bio_propulsion.tracks = clips.Bio_propulsion.tracks.filter((p) => !avance(p));
   const recul = clips.Eternue.tracks.find(avance); if (recul) recul.values = recul.values.map((v, i, a) => a[i % 3] + (v - a[i % 3]) * 0.5);
-  clips.Freine = clips.Bio_propulsion.clone();
-  let nom = null; let action = null; let attente = 0; let suivant = 0;
+  clips.Freine = clips.Bio_propulsion.clone(); clips.Appel = animations.find((a) => a.name === 'Salue').clone(); clips.Recule = animations.find((a) => a.name === 'Eternue').clone(); clips.Recule.tracks = clips.Recule.tracks.filter((p) => !avance(p));
+  let nom = null; let action = null; let attente = 0; let suivant = 0; let enTrajet = false; let tel = null; let force = 0;
   const jouer = (n, { debut = 0, fondu = 0.35, boucle = false } = {}) => {
     const a = mixeur.clipAction(clips[n]).reset(); a.time = debut; a.setLoop(boucle ? THREE.LoopRepeat : THREE.LoopOnce); a.clampWhenFinished = true; a.play(); if (action && action !== a) a.crossFadeFrom(action, fondu, false);
     action = a; nom = n; attente = 0;
   };
   const coder = () => jouer('Pianote_clavier', { boucle: true });
-  return ({ dt, roule, attend, pendu, calme, salut, filme }) => {
-    if (calme) { const n = pendu ? 'Suspendu_pianote' : 'Pianote_clavier'; if (n !== nom) { mixeur.stopAllAction(); action = null; jouer(n, { debut: 1 }); } dt = 0; } // une pose fixe
+  return ({ dt, roule, allure, attend, pendu, calme, salut, filme, vol, appel, t }) => {
+    if (appel && !tel) { tel = groupe(); tel.visible = false; g.add(tel); iphone().then((m) => tel.add(m)).catch((e) => console.warn('iPhone indisponible', e)); }
+    const auTel = appel && !roule && !vol && !filme;
+    prise.lacher();
+    if (calme) { const n = pendu ? 'Suspendu_pianote' : appel ? 'Appel' : 'Pianote_clavier'; if (n !== nom) { mixeur.stopAllAction(); action = null; jouer(n, { debut: appel ? 1.5 : 1 }); } dt = 0; } // une pose fixe
     else if (pendu) { if (nom !== 'Suspendu_pianote') jouer('Suspendu_pianote', { fondu: 0.01, boucle: true }); }
+    else if (vol) { if (nom !== 'Pianote_clavier') coder(); action.time = 1; dt = 0; mixeur.stopAllAction(); action.play(); action.time = 1; } // immobile, les yeux sur son téléphone
     else if (filme) { if (nom !== 'Pianote_clavier') coder(); attente = 0; } // la caméra vient vers son écran : il tape
-    else if (roule) { // il se charge pendant l'élan, puis décharge ses mains vers l'arrière tant que la chaise avance
-      if (nom !== 'Bio_propulsion') jouer('Bio_propulsion', { debut: 1.2, fondu: 0.15 });
-      if (attend) action.time = Math.min(action.time, 1.5); else if (action.time < 1.55) action.time = 1.55; else if (action.time > 1.95) action.time = 1.75;
+    else if (roule) { // il prend son élan, puis tient le geste tant que la chaise avance
+      const { clip, de, elan: pret, boucle } = ALLURES[allure];
+      if (nom !== clip || !enTrajet) { enTrajet = true; jouer(clip, { debut: de, fondu: clip === 'Suspendu_pianote' || nom === 'Suspendu_pianote' ? 0.01 : 0.15, boucle: !boucle }); }
+      if (!boucle) ; else if (attend) action.time = Math.min(action.time, pret); else if (action.time < boucle[0]) action.time = boucle[0]; else if (action.time > boucle[2]) action.time = boucle[1];
     } else if (nom === 'Bio_propulsion') jouer('Freine', { debut: 3.1, fondu: 0.2 });
+    else if (enTrajet && ['Assis_tire_toile', 'Recule'].includes(nom) && action.isRunning()) { if (nom === 'Assis_tire_toile') action.time = Math.max(action.time, 3.2); } // il finit son geste en freinant
+    else if (auTel && !(nom === 'Freine' && action.isRunning())) { if (nom !== 'Appel') { jouer('Appel', { debut: 1.5, fondu: nom === 'Suspendu_pianote' ? 0.01 : 0.35 }); action.paused = true; } enTrajet = false; } // sur la page Contact, il est au téléphone
+    else if (enTrajet && nom === 'Suspendu_pianote') { enTrajet = false; jouer(salut ? 'Salue' : 'Pianote_clavier', { fondu: 0.01, boucle: !salut }); }
+    else if (enTrajet) { enTrajet = false; if (salut) jouer('Salue'); else coder(); }
     else if (!action || (nom === 'Freine' && !action.isRunning())) { if (salut) jouer('Salue'); else coder(); }
     else if (nom === 'Suspendu_pianote' || !action.isRunning()) coder();
     else if (nom === 'Pianote_clavier' && (attente += dt) > 7) jouer(GESTES[suivant++ % GESTES.length]);
-    mixeur.update(dt); for (const [o, b] of accessoires) o.visible = b.scale.x > 0.01;
+    mixeur.update(dt); for (const [o, b] of accessoires) o.visible = b.scale.x > 0.01; if (vol) { ordi.visible = false; prise.tenir(g); }
+    force = calme ? +!!auTel : Math.max(0, Math.min(1, force + (auTel && nom === 'Appel' ? dt : -dt * 2.5) / 0.7)); if (tel) { tel.visible = force > 0.25; if (force) prise.appeler(g, tel, calme ? 0 : t, doux(force)); } if (nom === 'Appel') ordi.visible = false;
   };
 }
 
@@ -140,16 +195,15 @@ export function vehicule() {
   const siege = MODELES.chaise.clone(true); siege.scale.setScalar(0.85); siege.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); const chaise = groupe(siege);
   const ARCS = 9, BOUTS = 6; const arcs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 5), new THREE.MeshBasicMaterial(), ARCS * BOUTS); arcs.frustumCulled = false; arcs.visible = false; for (let i = 0; i < ARCS * BOUTS; i++) arcs.setColorAt(i, new THREE.Color(Math.floor(i / BOUTS) % 2 ? '#ffffff' : '#2F4BFF'));
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), H0 = new THREE.Vector3(0, 1, 0), a0 = new THREE.Vector3(), b0 = new THREE.Vector3(), d0 = new THREE.Vector3(), p0 = new THREE.Vector3(), q0 = new THREE.Vector3(), e0 = new THREE.Vector3(1, 1, 1);
-  /* Raccord du film de la page À propos : cet écran affiche ce que montre la calculatrice, au même cadrage. */
-  const raccord = plan(0.578, 0.386, toile(1024, 684, (x, l, H) => { const k = l / 512; x.fillStyle = '#c9f7d9'; x.fillRect(0, 0, l, H); x.fillStyle = '#0d3b22'; x.textAlign = 'right'; x.textBaseline = 'middle'; x.font = `800 condensed ${109 * k}px "Open Sans", sans-serif`; x.fillText('19,25 %', l - 24 * k, H / 2); }), [0, 0.21, -0.006], [0, Math.PI, 0]);
-  raccord.castShadow = false; raccord.material.transparent = true; raccord.visible = false; capot.add(raccord);
-  const g = groupe(chaise, ordi, arcs); g.userData.raccorder = (v) => { raccord.visible = v > 0; raccord.material.opacity = v; raccord.material.color.setRGB(1 - 0.24 * nuit.value, 1 - 0.2 * nuit.value, 1 - 0.09 * nuit.value); };
+  /* Le film de la page À propos entre dans cet écran : la vue du décor suivant, et la page web par-dessus. */
+  const ecran = (z) => { const e = new THREE.Mesh(new THREE.PlaneGeometry(0.578, 0.386)); e.position.set(0, 0.21, z); e.rotation.y = Math.PI; e.visible = false; capot.add(e); return e; }; const vueEcran = ecran(-0.006); const pageEcran = ecran(-0.0075); pageEcran.renderOrder = 1;
+  const g = groupe(chaise, ordi, arcs); g.userData.brancher = (vue, page) => { vueEcran.material = vue; pageEcran.material = page; }; g.userData.afficher = (v, page) => { vueEcran.visible = pageEcran.visible = v; pageEcran.material.opacity = page; };
   let acteur = null; // tant que le personnage charge, la chaise fait la visite seule
   asseoir(g, siege, ordi).then((a) => { acteur = a; g.userData.assis = true; ordi.rotation.x = 0; capot.rotation.x = 0.3; }).catch((e) => console.warn('Personnage indisponible', e));
   /* jus, de 0 à 1 : l'électricité autour de la chaise. code : l'écran s'ouvre à l'arrêt. */
   g.userData.animer = (jeu) => {
     const { t, code, jus } = jeu;
-    if (acteur) acteur(jeu); else { chaise.rotation.x = ordi.rotation.x = -jus * 0.1; capot.rotation.x = 0.3 - (1 - code) * 1.87; chaise.position.y = Math.sin(t * 40) * 0.006 * jus; }
+    if (acteur) { acteur(jeu); if (jeu.vol) siege.visible = false; } else { siege.visible = ordi.visible = !jeu.vol; chaise.rotation.x = ordi.rotation.x = -jus * 0.1; capot.rotation.x = 0.3 - (1 - code) * 1.87; chaise.position.y = Math.sin(t * 40) * 0.006 * jus; }
     arcs.visible = jus > 0.15; if (!arcs.visible) return;
     for (let i = 0; i < ARCS; i++) {
       const tour = Math.random() * Math.PI * 2; const ou = (v, a, y) => v.set(Math.cos(a) * 0.42, y, Math.sin(a) * 0.4 - 0.06); // un éclair court autour du siège, du pied au dossier
