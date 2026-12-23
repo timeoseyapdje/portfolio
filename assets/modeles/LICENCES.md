@@ -35,5 +35,3 @@ Les motifs Marvel, Dune, Dragon Ball, Michael Jackson et Lewis Hamilton sont des
 | [Kobe 1 Protro](https://sketchfab.com/3d-models/d53b8a3743f748f7bae09a2f10747c07) | THE-OFFICIAL-SRUSH651 |
 
 La liste est aussi dans `contenu.json` (`creditsModeles`), pour la page À propos.
-
-Les affiches Dune, Avengers et Shonen Jump sont des visuels officiels : leurs droits appartiennent à leurs éditeurs.
