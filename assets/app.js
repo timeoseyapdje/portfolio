@@ -25,7 +25,7 @@ const mesurer = () => {
 const cadrer = () => monde?.cadrer(mesurer());
 
 const surClic = (c) => {
-  if (c === 'timeo') { if (vue === 'plan') naviguer('/a-propos'); else monde.chatouiller(); return; }
+  if (c === 'chaise') { if (vue === 'plan') naviguer('/a-propos'); else monde.toupie(); return; }
   if (vue === 'plan') naviguer(c === 0 ? '/' : arrets[c].slug ? `/projets/${arrets[c].slug}` : '/contact'); else agir(c);
 };
 
